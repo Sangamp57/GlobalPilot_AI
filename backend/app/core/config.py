@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     secret_key: str = "globalpilot-dev-secret-change-me-in-production-0123456789abcdef"
     access_token_expire_minutes: int = 720
     rate_limit_enabled: bool = True
+    # Only trust X-Forwarded-For when the API runs behind a reverse proxy you control.
+    # Leaving this false prevents clients from bypassing per-IP rate limits with a spoofed header.
+    trust_proxy_headers: bool = False
 
     # Bootstrap accounts
     admin_email: str = "admin@globalpilot.ai"

@@ -197,6 +197,7 @@ Response:
     breakdown: { size: number; growth: number; momentum: number; market: number }; // normalized 0-100 per component
     rank: number;
   }];
+  total: number;                       // number of products matching the filter (before limit)
   methodology: string;
   sources: SourceRef[];
   generated_at: string;
@@ -488,6 +489,8 @@ Response:
   assumptions: string[]; warnings: string[]; generated_at: string;
 }
 ```
+`currency` must be one of the currencies stored in the FX table (`GET /fx/currencies`); unsupported currencies return **400** even when `exchange_rate` is provided manually. Monthly/order totals are derived from the rounded per-unit values so displayed numbers reconcile exactly.
+
 **Formulas:** `unit_cost_selling = unit_cost_cny × exchange_rate`; `duty = duty_rate_pct/100 × unit_cost_selling`; `landed_cost = unit_cost_selling + freight + duty`; `platform_fee = selling_price × platform_fee_pct/100`; `payment_fee = selling_price × payment_fee_pct/100`; `total_cost = landed_cost + platform_fee + payment_fee + marketing + other_costs`; `profit = selling_price − total_cost`; `profit_margin_pct = profit / selling_price × 100`; `roi_pct = profit / total_cost × 100`; `break_even_price = (landed_cost + marketing + other) / (1 − (platform_fee_pct + payment_fee_pct)/100)` (null if fee rates sum ≥ 100). Monthly/order totals = per-unit × units. Warnings are added when margin < 0, duty rate is 0 ("duty not provided — verify official tariff"), or FX was auto-estimated.
 
 ### `POST /profitability/compare` (Public)
@@ -596,10 +599,10 @@ Response (this exact JSON is stored in `ai_reports.report_json` when saved):
                 duration_ms: number; summary: string; data_sources: string[]; error: string | null }[];
 }
 ```
-`agent_runs` covers the orchestrator + the 8 agents in execution order. Competitor/supplier sections for anonymous callers or callers without their own records use `demo_sample` data for the product **only when `include_demo_data` is true** (default), and the section's `disclaimer`/`evidence` explicitly states that the dataset is demo sample data. With `include_demo_data: false` and no user records, the section is `{"status":"no_data", ...}`.
+`agent_runs` covers the orchestrator + the 8 agents in execution order (exactly 9 entries; the optional research question is a service call inside the orchestrator and is not listed there). Competitor/supplier sections for anonymous callers or callers without their own records use `demo_sample` data for the product **only when `include_demo_data` is true** (default), and the section's `disclaimer`/`evidence` explicitly states that the dataset is demo sample data. With `include_demo_data: false` and no user records, the section is `{"status":"no_data", ...}`. Optional auth semantics: if the `Authorization` header is missing **or invalid/expired**, the request is processed anonymously (report preview with `id: null`, nothing saved). Agent failures are isolated: the report still returns 200 with `status: "partial"`, the failed run has `status: "failed"` and an `error` message, and dependent agents are `skipped`. An invalid `target_market` therefore yields a partial report rather than an HTTP error.
 
 ### Reports (Auth)
-- `GET /reports` → `{ id, title, product_id, product_name, market_code, market_name, status, created_at }[]` (own reports; admins see all)
+- `GET /reports` → `{ id, title, product_id, product_name, market_code, market_name, status, created_at }[]` (own reports; admins see all reports)
 - `GET /reports/{id}` → full stored report JSON (owner or admin; 404 otherwise)
 - `GET /reports/{id}/pdf` → `application/pdf` (owner or admin; PDF contains executive summary, assumptions, market table, forecast chart + table, profitability, suppliers, competitors, marketing summary, recommendations, data sources, limitations, disclaimers)
 - `DELETE /reports/{id}` → 204 (owner or admin)
@@ -645,7 +648,7 @@ Response: `{ "agent_key": string, "status": "completed", "elapsed_ms": number, "
 
 ## 18. Rate limits
 
-In-memory sliding-window limiter keyed by client IP (behind a proxy the first `X-Forwarded-For` entry is used). When exceeded → 429 with `Retry-After` header and `{"detail": "Rate limit exceeded. Try again shortly."}`.
+In-memory sliding-window limiter keyed by client IP. `X-Forwarded-For` (first entry) is only honoured when the server runs with `TRUST_PROXY_HEADERS=true` (behind a trusted reverse proxy); otherwise the socket peer address is used so clients cannot bypass limits with a spoofed header. When exceeded → 429 with `Retry-After` header and `{"detail": "Rate limit exceeded. Try again shortly."}`.
 - `/api/v1/auth/*`: 20 requests / minute
 - `/api/v1/assistant/*`, `/api/v1/marketing/*`, `/api/v1/agents/report`: 30 requests / minute
 - everything else: 240 requests / minute

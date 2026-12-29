@@ -52,10 +52,13 @@ def bucket_for(path: str) -> tuple[int, int]:
 
 
 def _client_ip(scope: Scope) -> str:
-    headers = scope.get("headers") or []
-    for name, value in headers:
-        if name.lower() == b"x-forwarded-for":
-            return value.decode("latin-1").split(",")[0].strip()
+    if settings.trust_proxy_headers:
+        headers = scope.get("headers") or []
+        for name, value in headers:
+            if name.lower() == b"x-forwarded-for":
+                first = value.decode("latin-1").split(",")[0].strip()
+                if first:
+                    return first
     client = scope.get("client")
     return client[0] if client else "unknown"
 

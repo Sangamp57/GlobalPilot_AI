@@ -69,15 +69,29 @@ def test_bucket_assignment():
 def test_rate_limit_middleware_returns_429(client, monkeypatch):
     from app.core.config import settings
 
+    # Spoofed X-Forwarded-For is ignored unless TRUST_PROXY_HEADERS is enabled.
     monkeypatch.setattr(settings, "rate_limit_enabled", True)
-    headers = {"X-Forwarded-For": "203.0.113.77"}
     statuses = []
     last = None
-    for _ in range(41):
-        last = client.post("/api/v1/assistant/chat", json={"message": "hello"}, headers=headers)
+    for i in range(41):
+        last = client.post("/api/v1/assistant/chat", json={"message": "hello"}, headers={"X-Forwarded-For": f"203.0.113.{i}"})
         statuses.append(last.status_code)
     monkeypatch.setattr(settings, "rate_limit_enabled", False)
     assert statuses[-1] == 429
     assert "Retry-After" in last.headers
     assert last.json()["detail"].startswith("Rate limit exceeded")
     assert statuses[:40].count(200) == 40
+
+
+def test_rate_limit_trusted_proxy_headers(client, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "rate_limit_enabled", True)
+    monkeypatch.setattr(settings, "trust_proxy_headers", True)
+    statuses = []
+    for i in range(41):
+        r = client.post("/api/v1/assistant/chat", json={"message": "hello"}, headers={"X-Forwarded-For": "198.51.100.9"})
+        statuses.append(r.status_code)
+    monkeypatch.setattr(settings, "rate_limit_enabled", False)
+    monkeypatch.setattr(settings, "trust_proxy_headers", False)
+    assert statuses[-1] == 429 and statuses[:40].count(200) == 40
