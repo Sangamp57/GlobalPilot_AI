@@ -92,6 +92,11 @@ def calculate_profitability(db: Session, data: dict[str, Any]) -> dict[str, Any]
         "break_even_price": _r2(break_even) if break_even is not None else None,
     }
 
+    # Monthly and order totals are derived from the rounded per-unit figures so that the displayed numbers reconcile exactly.
+    pu_revenue = per_unit["selling_price"]
+    pu_cost = per_unit["total_cost"]
+    pu_profit = per_unit["profit"]
+
     inputs = {
         "product_id": data.get("product_id"),
         "scenario_name": data.get("scenario_name") or data.get("name"),
@@ -137,15 +142,15 @@ def calculate_profitability(db: Session, data: dict[str, Any]) -> dict[str, Any]
         "per_unit": per_unit,
         "monthly": {
             "units": units_per_month,
-            "revenue": _r2(selling_price * units_per_month),
-            "total_cost": _r2(total_cost * units_per_month),
-            "profit": _r2(profit * units_per_month),
+            "revenue": _r2(pu_revenue * units_per_month),
+            "total_cost": _r2(pu_cost * units_per_month),
+            "profit": _r2(pu_profit * units_per_month),
         },
         "order": {
             "units": quantity,
-            "revenue": _r2(selling_price * quantity),
-            "total_cost": _r2(total_cost * quantity),
-            "profit": _r2(profit * quantity),
+            "revenue": _r2(pu_revenue * quantity),
+            "total_cost": _r2(pu_cost * quantity),
+            "profit": _r2(pu_profit * quantity),
         },
         "currency": currency,
         "classification": classification,

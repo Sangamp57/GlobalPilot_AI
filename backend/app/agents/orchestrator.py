@@ -50,6 +50,7 @@ class ReportState(TypedDict, total=False):
     profitability: dict[str, Any] | None
     marketing: dict[str, Any] | None
     research_assistant: dict[str, Any] | None
+    research_assistant_mode: str
     agent_runs: list[dict[str, Any]]
     recommendations: list[dict[str, Any]]
     assumptions: list[str]
@@ -243,36 +244,25 @@ def node_localized_marketing(state: ReportState) -> dict[str, Any]:
 
 
 def node_research_assistant(state: ReportState) -> dict[str, Any]:
+    """Optional grounded research question. This is a service call inside the orchestrator, not one of the eight agents,
+    so it is not added to `agent_runs` (which lists the orchestrator + eight agents only)."""
     question = (state["request"].get("research_question") or "").strip()
     if not question:
-        return _skipped_assistant(state)
-
-    def fn(st: ReportState) -> dict[str, Any]:
-        req = st["request"]
-        target = st.get("target_market")
-        user = None
-        if st.get("user_id"):
-            user = st["db"].get(User, st["user_id"])
+        return {"research_assistant": None}
+    try:
+        req = state["request"]
+        target = state.get("target_market")
+        user = state["db"].get(User, state["user_id"]) if state.get("user_id") else None
         result = assistant_service.research_chat(
-            st["db"], question, product_id=st["product_id"], market_code=target["code"] if target else None,
+            state["db"], question, product_id=state["product_id"], market_code=target["code"] if target else None,
             use_llm=req.get("use_llm", "auto"), user=user, include_demo=bool(req.get("include_demo_data", True)),
         )
-        section = {"question": question, "answer": result["answer"], "citations": result["citations"]}
-        return {"research_assistant": section, "_summary": f"Answered a grounded research question in {result['mode']} mode ({len(result['citations'])} citation(s)).", "_sources": []}
-
-    return _node(state, "research_assistant", fn)
-
-
-def _skipped_assistant(state: ReportState) -> dict[str, Any]:
-    meta = AGENT_BY_KEY["research_assistant"]
-    runs = list(state.get("agent_runs") or [])
-    runs.append(
-        {
-            "agent_key": "research_assistant", "agent_name": meta["name"], "status": "skipped", "duration_ms": 0,
-            "summary": "Skipped because no research question was provided.", "data_sources": [], "error": None,
+        return {
+            "research_assistant": {"question": question, "answer": result["answer"], "citations": result["citations"]},
+            "research_assistant_mode": result["mode"],
         }
-    )
-    return {"agent_runs": runs, "research_assistant": None}
+    except Exception:
+        return {"research_assistant": None}
 
 
 def node_synthesize(state: ReportState) -> dict[str, Any]:

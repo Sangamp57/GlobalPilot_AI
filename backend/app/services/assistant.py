@@ -57,6 +57,11 @@ def _is_zh(text: str) -> bool:
 
 def detect_intent(message: str) -> str:
     m = message.lower()
+    # A message that contains both a unit cost and a selling price is a profitability calculation,
+    # even if it also mentions duty rates (which would otherwise trigger the trade-rules intent).
+    pricing_probe = _extract_pricing(message)
+    if "unit_cost" in pricing_probe and "selling_price" in pricing_probe:
+        return "profitability"
     rules: list[tuple[str, list[str]]] = [
         ("trade_rules", ["tariff", "duty", "duties", "customs", "legal", "regulation", "compliance", "tax rate", "关税", "税率", "法规", "合规", "清关", "法律"]),
         ("hs_code", ["hs code", "hs-code", "hscode", "harmonized", "hs classification", "hs编码", "海关编码", "商品编码", "hs 编码", "归类"]),
@@ -65,8 +70,8 @@ def detect_intent(message: str) -> str:
         ("suppliers", ["supplier", "manufacturer", "vendor", "factory", "sourcing", "供应商", "厂家", "工厂", "采购"]),
         ("competitors", ["competitor", "competition", "rival", "positioning", "竞品", "竞争", "对手"]),
         ("marketing", ["marketing", "listing", "seo", "keyword", "advertis", "campaign", "copywriting", "slogan", "营销", "文案", "关键词", "广告", "推广", "标题", "种草"]),
+        ("products", ["what to sell", "which to sell", "which product", "best product", "top product", "product to sell", "product recommend", "product opportunity", "product ranking", "opportunity ranking", "选品", "卖什么", "好卖", "哪个产品", "什么产品", "推荐产品", "产品推荐", "产品排名", "产品机会", "最高的产品"]),
         ("market", ["market", "country", "countries", "where to sell", "export to", "opportunity", "市场", "国家", "出口", "机会", "哪个国家"]),
-        ("products", ["product", "recommend", "what to sell", "which to sell", "best sell", "产品", "选品", "推荐", "卖什么", "好卖"]),
         ("help", ["hello", "hi ", "help", "what can you do", "你好", "帮助", "能做什么", "怎么用"]),
     ]
     for intent, keys in rules:
@@ -81,8 +86,9 @@ def _find_country(db: Session, message: str) -> Country | None:
     for c in sorted(countries, key=lambda x: -len(x.name_en)):
         if c.name_en.lower() in m or c.name_zh in message:
             return c
+    # Codes are matched case-sensitively (uppercase) to avoid false positives on ordinary words (e.g. "are" vs ARE).
     for c in countries:
-        if re.search(rf"(?<![a-z]){c.code.lower()}(?![a-z])", m) or re.search(rf"(?<![a-z]){c.iso2.lower()}(?![a-z])", m):
+        if re.search(rf"(?<![A-Za-z]){c.code}(?![A-Za-z])", message) or re.search(rf"(?<![A-Za-z]){c.iso2}(?![A-Za-z])", message):
             return c
     return None
 
@@ -191,7 +197,13 @@ def _answer_offline(
     limitations: list[str] = []
     answer = ""
 
-    if intent in ("help", "general") or (product is None and intent in ("market", "forecast", "suppliers", "competitors", "marketing", "hs_code", "trade_rules")):
+    # Resolve a sensible default product for product-dependent intents when none was specified.
+    if product is None and intent in ("market", "forecast", "suppliers", "competitors", "marketing", "hs_code", "trade_rules"):
+        top_opps = scoring.product_opportunities(db, limit=1)
+        if top_opps["results"]:
+            product = db.get(Product, top_opps["results"][0]["product_id"])
+
+    if intent in ("help", "general"):
         if intent == "help" or not message.strip():
             answer = (
                 "我是 GlobalPilot AI 研究助手。我可以基于平台的真实贸易数据、World Bank 指标、训练好的预测模型和你的数据集回答："
@@ -215,7 +227,8 @@ def _answer_offline(
                 citations.append(_citation("Product opportunity ranking", "GlobalPilot Product Discovery Agent (UN Comtrade + World Bank)", "Weighted score of import size, growth, momentum and average market score.", scoring.COMTRADE_SOURCE["url"], opps["results"][0]["latest_year"]))
             return {"answer": answer, "intent": intent, "citations": citations, "evidence": evidence, "limitations": limitations}
 
-    assert product is not None
+    if product is None and intent in ("market", "forecast", "suppliers", "competitors", "marketing", "hs_code", "trade_rules"):
+        return {"answer": "No product data is available to answer this question yet. Load the dataset with the seed script first.", "intent": intent, "citations": [], "evidence": [], "limitations": []}
 
     # ---------------- market intelligence ----------------
     if intent == "market":

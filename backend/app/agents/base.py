@@ -196,7 +196,7 @@ def log_execution(
     user_id: int | None = None,
     project_id: int | None = None,
 ) -> AgentExecution:
-    meta = AGENT_BY_KEY.get(agent_key, {"name": agent_key})
+    meta = AGENT_BY_KEY.get(agent_key, {"name": "AI Research Assistant" if agent_key == "research_assistant" else agent_key})
     row = AgentExecution(
         user_id=user_id,
         project_id=project_id,
