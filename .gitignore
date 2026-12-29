@@ -39,6 +39,10 @@ playwright-report/
 test-results/
 blob-report/
 .e2e/
+e2e/e2e-results.json
+e2e/.tmp_*
+e2e/e2e/
+e2e/.explore/
 
 # Editors / OS
 .vscode/
