@@ -19,7 +19,7 @@
 ### M1 — Architecture & contract (2026-12-29)
 - Wrote REQUIREMENTS.md, ARCHITECTURE.md, API_CONTRACT.md (full endpoint/schema specification), AGENTS.md (ownership, branches, protocol).
 - Downloaded Natural Earth 1:110m countries GeoJSON (public domain) to `frontend/public/geo/world-countries.geojson`.
-- Initialized Git on `main`, created worktree `E:\GlobalPilot-AI-frontend` on `feat/frontend`.
+- Initialized Git on `main`, created worktree on `feat/frontend` and moved it inside the project folder to `E:\GlobalPilot AI\.worktrees\frontend` (per user requirement all folders stay inside `E:\GlobalPilot AI`).
 
 ## Next up
 - Agent 1: backend scaffold, data pipeline, ML, agents, API.

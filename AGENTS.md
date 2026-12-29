@@ -5,7 +5,7 @@ GlobalPilot AI is built by exactly **two development agents**, both configured w
 | Agent | Role | Model configuration | Working copy | Branch |
 | --- | --- | --- | --- | --- |
 | **Agent 1 — Primary development coordinator** | Architecture, requirements, backend, database, data acquisition, ML, multi-agent orchestration, API/security, integration, testing, Git integration | `opencode-go/deepseek-v4.1-flash` ("DeepSeek V4.1 Flash 1214") | `E:\GlobalPilot AI` | `main` |
-| **Agent 2 — Background development subagent** | Frontend (Next.js/TS/Tailwind/ECharts), dashboards, visualizations, API integration, responsive design, frontend tests, user documentation | `opencode/deepseek-v4.1-flash-free` ("DeepSeek V4.1 Flash 1214 Free") | `E:\GlobalPilot-AI-frontend` (git worktree) | `feat/frontend` |
+| **Agent 2 — Background development subagent** | Frontend (Next.js/TS/Tailwind/ECharts), dashboards, visualizations, API integration, responsive design, frontend tests, user documentation | `opencode/deepseek-v4.1-flash-free` ("DeepSeek V4.1 Flash 1214 Free") | `E:\GlobalPilot AI\.worktrees\frontend` (git worktree, inside the project folder) | `feat/frontend` |
 
 Model note: Agent 1 runs on the standard `opencode-go/deepseek-v4.1-flash` model (this is the model the primary session was started with). Agent 2 was explicitly launched with the **free** DeepSeek V4.1 Flash 1214 variant (`opencode/deepseek-v4.1-flash-free`, $0 input/output). No other model or expensive variant is used without user approval. If the free variant is unavailable, Agent 2 falls back to `opencode-go/deepseek-v4.1-flash` only after user approval.
 
@@ -19,7 +19,7 @@ Model note: Agent 1 runs on the standard `opencode-go/deepseek-v4.1-flash` model
    - Agents never modify each other's files. Contract changes are requested from Agent 1 and recorded in `DECISIONS.md`.
 3. **Branches & worktrees.**
    - `main` (integration, always working) ↔ Agent 1.
-   - `feat/frontend` ↔ Agent 2 in a separate git worktree so both agents can work concurrently without touching each other's working tree.
+   - `feat/frontend` ↔ Agent 2 in a separate git worktree at `.worktrees/frontend` (inside the project folder, git-ignored) so both agents can work concurrently without touching each other's working tree. All project folders stay inside `E:\GlobalPilot AI`.
    - Agent 2 commits on `feat/frontend` and pushes the branch; Agent 1 reviews, runs integration tests, merges into `main` (fast-forward or merge commit, never force-push) and pushes `main`.
 4. **Milestones.** After each milestone: review diff, secret scan, run tests, fix, commit with a descriptive message, push, integrate, verify remote hash (`git rev-parse HEAD` vs `git ls-remote origin`).
 5. **No fabricated data.** Demo datasets must be stored with an explicit `demo_sample` flag and shown as such in the UI. No invented suppliers, competitors, prices, tariffs, accuracy metrics or sources.

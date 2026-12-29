@@ -1,0 +1,33 @@
+base_currency,quote_currency,rate,rate_date,source,retrieved_at
+USD,USD,1.0,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,CNY,6.6831,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,EUR,0.93659,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,GBP,0.78241,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,JPY,162.57,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,AUD,1.5383,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,CAD,1.435,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,BRL,5.6777,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,INR,93.5,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,MXN,19.9579,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,KRW,1339.4,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,SAR,3.75,latest,ExchangeRate-API open access,2026-12-29T12:05:00.230539+00:00
+USD,PLN,4.1613,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,IDR,18448.0,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,SGD,1.3011,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,MYR,4.1675,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,THB,34.04,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,TRY,51.648,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,ZAR,17.8648,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,AED,3.6725,latest,ExchangeRate-API open access,2026-12-29T12:05:00.230539+00:00
+USD,CHF,0.86513,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,SEK,10.5212,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,CZK,22.963,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,NZD,1.8594,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,PHP,64.452,2026-12-28,Frankfurter (ECB reference rates),2026-12-29T12:05:00.230539+00:00
+USD,VND,25973.518106,latest,ExchangeRate-API open access,2026-12-29T12:05:00.230539+00:00
+USD,NGN,1396.687031,latest,ExchangeRate-API open access,2026-12-29T12:05:00.230539+00:00
+USD,KES,130.135953,latest,ExchangeRate-API open access,2026-12-29T12:05:00.230539+00:00
+USD,CLP,1015.042664,latest,ExchangeRate-API open access,2026-12-29T12:05:00.230539+00:00
+USD,COP,3408.456607,latest,ExchangeRate-API open access,2026-12-29T12:05:00.230539+00:00
+USD,PEN,3.495536,latest,ExchangeRate-API open access,2026-12-29T12:05:00.230539+00:00
+USD,ARS,1629.996,latest,ExchangeRate-API open access,2026-12-29T12:05:00.230539+00:00

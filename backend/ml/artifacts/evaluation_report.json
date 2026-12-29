@@ -1,0 +1,257 @@
+{
+  "generated_at": "2026-12-29T12:11:50.532406+00:00",
+  "dataset": {
+    "observations": 8720,
+    "series": 800,
+    "year_min": 2015,
+    "year_max": 2025,
+    "train_years": "2015-2021",
+    "validation_years": "2022-2023",
+    "test_years": "2024-2025"
+  },
+  "target": "Annual import value (USD) per HS4 product and market — a trade-based demand proxy, one-step-ahead, evaluated on the original USD scale.",
+  "selected_model": "xgboost",
+  "models": [
+    {
+      "model": "naive",
+      "label": "Naive (last value)",
+      "validation": {
+        "mae": 308300143.06,
+        "rmse": 1328399768.18,
+        "wape_pct": 13.057,
+        "n": 1600
+      },
+      "test": {
+        "mae": 383769896.35,
+        "rmse": 3289250125.52,
+        "wape_pct": 14.585,
+        "n": 1520
+      },
+      "rank": 2,
+      "selected": false
+    },
+    {
+      "model": "seasonal_naive",
+      "label": "Seasonal naive (lag 2)",
+      "validation": {
+        "mae": 478530234.85,
+        "rmse": 1825398044.9,
+        "wape_pct": 20.267,
+        "n": 1600
+      },
+      "test": {
+        "mae": 507992261.78,
+        "rmse": 4207696484.15,
+        "wape_pct": 19.307,
+        "n": 1520
+      },
+      "rank": 5,
+      "selected": false
+    },
+    {
+      "model": "moving_average",
+      "label": "Moving average (3 years)",
+      "validation": {
+        "mae": 378811157.93,
+        "rmse": 1484926667.73,
+        "wape_pct": 16.044,
+        "n": 1600
+      },
+      "test": {
+        "mae": 453183075.2,
+        "rmse": 3713440470.0,
+        "wape_pct": 17.223,
+        "n": 1520
+      },
+      "rank": 3,
+      "selected": false
+    },
+    {
+      "model": "linear_trend",
+      "label": "Log-linear trend",
+      "validation": {
+        "mae": 379130837.65,
+        "rmse": 1552305403.76,
+        "wape_pct": 16.057,
+        "n": 1600
+      },
+      "test": {
+        "mae": 466150590.28,
+        "rmse": 3321261450.06,
+        "wape_pct": 17.716,
+        "n": 1520
+      },
+      "rank": 4,
+      "selected": false
+    },
+    {
+      "model": "xgboost",
+      "label": "XGBoost (pooled lag features)",
+      "validation": {
+        "mae": 302013700.33,
+        "rmse": 1329170987.02,
+        "wape_pct": 12.791,
+        "n": 1600
+      },
+      "test": {
+        "mae": 364458843.36,
+        "rmse": 3087958855.53,
+        "wape_pct": 13.851,
+        "n": 1520
+      },
+      "rank": 1,
+      "selected": true
+    }
+  ],
+  "xgboost_params": {
+    "n_estimators": 300,
+    "max_depth": 2,
+    "learning_rate": 0.03,
+    "subsample": 0.85,
+    "colsample_bytree": 0.8,
+    "min_child_weight": 20,
+    "reg_lambda": 2.0,
+    "random_state": 42,
+    "n_jobs": 2,
+    "tree_method": "hist",
+    "objective": "reg:squarederror"
+  },
+  "xgboost_growth_shrinkage": 0.4,
+  "feature_columns": [
+    "lag1",
+    "lag2",
+    "lag3",
+    "growth1",
+    "growth2",
+    "growth3",
+    "growth_mean2",
+    "growth_mean3",
+    "roll_mean3",
+    "roll_std3",
+    "level",
+    "dev_from_mean",
+    "product_growth",
+    "country_growth"
+  ],
+  "feature_importance": [
+    {
+      "feature": "growth2",
+      "importance": 0.1339
+    },
+    {
+      "feature": "growth_mean2",
+      "importance": 0.1069
+    },
+    {
+      "feature": "roll_std3",
+      "importance": 0.079
+    },
+    {
+      "feature": "lag1",
+      "importance": 0.0778
+    },
+    {
+      "feature": "growth_mean3",
+      "importance": 0.0695
+    },
+    {
+      "feature": "dev_from_mean",
+      "importance": 0.0682
+    },
+    {
+      "feature": "growth3",
+      "importance": 0.068
+    },
+    {
+      "feature": "country_growth",
+      "importance": 0.0649
+    },
+    {
+      "feature": "product_growth",
+      "importance": 0.0626
+    },
+    {
+      "feature": "lag3",
+      "importance": 0.061
+    },
+    {
+      "feature": "roll_mean3",
+      "importance": 0.0578
+    },
+    {
+      "feature": "growth1",
+      "importance": 0.0519
+    },
+    {
+      "feature": "level",
+      "importance": 0.0511
+    },
+    {
+      "feature": "lag2",
+      "importance": 0.0474
+    }
+  ],
+  "residuals": {
+    "naive": {
+      "q10": -0.20370233011111125,
+      "q90": 0.2894821090643195,
+      "std": 0.2344520337445918,
+      "n": 1600
+    },
+    "seasonal_naive": {
+      "q10": -0.18951561793992971,
+      "q90": 0.5265261921284019,
+      "std": 0.33348560152987194,
+      "n": 1600
+    },
+    "moving_average": {
+      "q10": -0.13560023751514977,
+      "q90": 0.39824145232567865,
+      "std": 0.2602079094287399,
+      "n": 1600
+    },
+    "linear_trend": {
+      "q10": -0.27797477868493026,
+      "q90": 0.3406788046709495,
+      "std": 0.2935373117383313,
+      "n": 1600
+    },
+    "xgboost": {
+      "q10": -0.21203587698214504,
+      "q90": 0.2680034448604013,
+      "std": 0.2304048278837093,
+      "n": 1600
+    }
+  },
+  "artifacts": [
+    {
+      "name": "xgboost_validation",
+      "algorithm": "XGBRegressor (trained <= 2021)",
+      "trained_at": "2026-12-29T12:11:50.532406+00:00",
+      "rows": 4000,
+      "path": "ml/artifacts/forecast_artifacts.joblib#xgboost.val"
+    },
+    {
+      "name": "xgboost_test",
+      "algorithm": "XGBRegressor (trained <= 2023)",
+      "trained_at": "2026-12-29T12:11:50.532406+00:00",
+      "rows": 5600,
+      "path": "ml/artifacts/forecast_artifacts.joblib#xgboost.test"
+    },
+    {
+      "name": "xgboost_full",
+      "algorithm": "XGBRegressor (trained <= 2025, production)",
+      "trained_at": "2026-12-29T12:11:50.532406+00:00",
+      "rows": 7120,
+      "path": "ml/artifacts/forecast_artifacts.joblib#xgboost.full"
+    }
+  ],
+  "notes": [
+    "Chronological one-step-ahead evaluation: for target year t only observations up to t-1 are used as features; the 2022-2023 rows are predicted by the model trained on years <= 2021 and the 2024-2025 rows by the model trained on years <= 2023.",
+    "Model selection uses validation WAPE only; test metrics are reported once and were not used for tuning. XGBoost hyperparameters and its log-growth shrinkage factor (0.4) were chosen on validation WAPE via a small grid search.",
+    "XGBoost predicts the log-growth over the previous year from pooled lag, momentum and rolling features; the implied one-year growth is bounded to [-60%, +60%] to avoid pathological tree outputs.",
+    "UN Comtrade annual imports are a demand proxy, not direct consumer sales.",
+    "Uncertainty intervals use empirical 10th/90th percentiles of validation log-residuals, widened by sqrt(horizon) for multi-step forecasts (approximate).",
+    "Validation/test rows exclude series with missing observations for the evaluated year (e.g. markets that have not reported 2024-2025 yet)."
+  ]
+}
