@@ -1,0 +1,62 @@
+name: globalpilot-ai
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-globalpilot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-globalpilot}
+      POSTGRES_DB: ${POSTGRES_DB:-globalpilot}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-globalpilot} -d ${POSTGRES_DB:-globalpilot}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    ports:
+      - "5432:5432"
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      APP_NAME: GlobalPilot AI
+      APP_ENV: ${APP_ENV:-production}
+      APP_VERSION: 1.0.0
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-globalpilot}:${POSTGRES_PASSWORD:-globalpilot}@db:5432/${POSTGRES_DB:-globalpilot}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-use-a-long-random-secret-string}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-720}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@globalpilot.ai}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin1234!}
+      DEMO_EMAIL: ${DEMO_EMAIL:-demo@globalpilot.ai}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo1234!}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+      LLM_ENABLED: ${LLM_ENABLED:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

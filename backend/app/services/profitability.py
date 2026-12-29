@@ -34,6 +34,10 @@ def calculate_profitability(db: Session, data: dict[str, Any]) -> dict[str, Any]
     units_per_month = int(data.get("units_per_month") or 100)
     quantity = int(data.get("quantity") or units_per_month)
 
+    snap = load_fx(db)
+    if snap is None or currency not in snap.usd_rates:
+        raise ProfitabilityError(400, f"Unsupported currency '{currency}'. Supported currencies: {', '.join(sorted(snap.usd_rates)) if snap else 'none (FX data missing)'}.")
+
     exchange_rate = data.get("exchange_rate")
     if exchange_rate is not None:
         exchange_rate = float(exchange_rate)

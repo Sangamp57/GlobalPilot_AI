@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
@@ -23,6 +24,13 @@ DESCRIPTION = (
     "Works fully offline (offline demo mode) and can optionally use a DeepSeek-compatible LLM."
 )
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    logger.info("GlobalPilot AI API v%s starting (env=%s, demo_mode=%s)", settings.app_version, settings.app_env, not settings.llm_configured)
+    yield
+
+
 app = FastAPI(
     title="GlobalPilot AI API",
     description=DESCRIPTION,
@@ -30,6 +38,7 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -42,12 +51,6 @@ app.add_middleware(
 )
 app.add_middleware(RateLimitMiddleware)
 app.include_router(api_router, prefix="/api/v1")
-
-
-@app.on_event("startup")
-def _startup() -> None:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    logger.info("GlobalPilot AI API v%s starting (env=%s, demo_mode=%s)", settings.app_version, settings.app_env, not settings.llm_configured)
 
 
 @app.get("/", tags=["meta"])
