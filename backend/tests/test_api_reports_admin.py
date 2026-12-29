@@ -202,6 +202,35 @@ def test_admin_users_management(client, admin_headers, demo_headers):
     assert client.patch(f"{API}/admin/users/99999", headers=admin_headers, json={"is_active": True}).status_code == 404
 
 
+def test_admin_fx_upsert_logic(db):
+    """Exercises the real FX upsert used by the admin refresh endpoint (without network)."""
+    from app.api.v1.admin import _upsert_fx_rows
+    from app.models import FxRate
+
+    rows = [
+        {"quote_currency": "USD", "rate": 1.0, "rate_date": "2026-12-28", "source": "test"},
+        {"quote_currency": "CNY", "rate": 6.68, "rate_date": "2026-12-28", "source": "test"},
+        {"quote_currency": "ZZZ", "rate": 2.5, "rate_date": "2026-12-28", "source": "test"},
+    ]
+    assert _upsert_fx_rows(db, rows) == 3
+    cny = db.query(FxRate).filter_by(base_currency="USD", quote_currency="CNY").one()
+    assert abs(cny.rate - 6.68) < 1e-9 and cny.source == "test" and cny.retrieved_at is not None
+    # running again updates in place (no duplicates)
+    rows[1]["rate"] = 6.70
+    assert _upsert_fx_rows(db, rows) == 3
+    db.refresh(cny)
+    assert abs(cny.rate - 6.70) < 1e-9
+    # restore the seeded values so later tests see the original snapshot
+    from scripts.data import build_dataset
+
+    restored, _ = build_dataset.build_fx()
+    _upsert_fx_rows(db, restored)
+    zzz = db.query(FxRate).filter_by(base_currency="USD", quote_currency="ZZZ").first()
+    assert zzz is not None  # cleanup synthetic row
+    db.delete(zzz)
+    db.commit()
+
+
 def test_admin_data_source_refresh_paths(client, admin_headers, monkeypatch):
     import app.api.v1.admin as admin_module
 

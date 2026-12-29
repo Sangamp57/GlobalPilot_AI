@@ -120,25 +120,29 @@ def _refresh_worldbank(db) -> int:
     return updated
 
 
-def _refresh_fx(db) -> int:
-    from scripts.data import build_dataset, download_fx
-
-    download_fx.download()
-    build_fx()
-    rows, meta = build_dataset.build_fx()
+def _upsert_fx_rows(db, rows: list[dict]) -> int:
     existing = {r.quote_currency: r for r in db.scalars(select(FxRate).where(FxRate.base_currency == "USD")).all()}
     for row in rows:
         obj = existing.get(row["quote_currency"])
         if obj is None:
             obj = FxRate(base_currency="USD", quote_currency=row["quote_currency"], rate=float(row["rate"]), rate_date=row["rate_date"], source=row["source"])
             db.add(obj)
+            existing[row["quote_currency"]] = obj
         else:
             obj.rate = float(row["rate"])
             obj.rate_date = row["rate_date"]
             obj.source = row["source"]
-            obj.retrieved_at = datetime.now(timezone.utc)
+        obj.retrieved_at = datetime.now(timezone.utc)
     db.commit()
     return len(rows)
+
+
+def _refresh_fx(db) -> int:
+    from scripts.data import build_dataset, download_fx
+
+    download_fx.download()
+    rows, _meta = build_dataset.build_fx()
+    return _upsert_fx_rows(db, rows)
 
 
 def _refresh_comtrade(db) -> int:
