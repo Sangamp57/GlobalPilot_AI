@@ -86,6 +86,7 @@ The suite was executed twice with the same result:
 | `docker compose config` | valid |
 | GitHub Actions run on `b96745f` (first CI run) | Backend job **success**; Frontend job **failure** at `actions/setup-node` — lock file `frontend/package-lock.json` did not exist on `main` yet because the frontend was still on `feat/frontend` (see §5) |
 | GitHub Actions run on `722801a` (after merge + workflow upgrade) | **success** — both jobs green |
+| GitHub Actions run on final `main` (`5be930c`) | **success** — backend (pytest) and frontend (tests + production build) jobs green |
 | Live admin data-source refresh (Compose backend → upstream APIs) | `fx`: 200, 32 rows processed; `worldbank`: 200, 5 669 rows processed; `comtrade` background refresh: `running` → `ready` after 152 s, 8 720 rows (see §4) |
 
 ## 4. Live admin data-source refresh
@@ -101,7 +102,7 @@ Executed against the running Compose stack with the administrator account:
 - **Failed run:** [52523690123](https://github.com/Sangamp57/GlobalPilot_AI/actions/runs/52523690123) on `b96745f` — job *Frontend tests and build* failed at step *Run actions/setup-node@v4*; job *Backend tests (pytest)* passed.
 - **Root cause:** the workflow enabled `actions/setup-node` caching with `cache-dependency-path: frontend/package-lock.json`, but at `b96745f` the `frontend/` directory existed only on branch `feat/frontend` and had not yet been merged into `main`. GitHub's annotation confirmed: *“Some specified paths were not resolved, unable to cache dependencies.”*
 - **Fix:** merged `feat/frontend` into `main` (`d846c2c`, including `frontend/package-lock.json`), upgraded the workflow to the current Node 24 action majors (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-python@v7`), added `permissions: contents: read` and a concurrency group, and kept both test jobs unchanged (no tests disabled or bypassed).
-- **Verification:** run [52528046324](https://github.com/Sangamp57/GlobalPilot_AI/actions/runs/52528046324) on `722801a` completed with conclusion **success**; every step of both jobs (checkout, setup, install, tests, production build) passed.
+- **Verification:** run [52528046324](https://github.com/Sangamp57/GlobalPilot_AI/actions/runs/52528046324) on `722801a` completed with conclusion **success**; every step of both jobs (checkout, setup, install, tests, production build) passed. Subsequent runs on `main` — including the final commit `5be930c` (run [52531157018](https://github.com/Sangamp57/GlobalPilot_AI/actions/runs/52531157018)) — also completed with conclusion **success**.
 
 ## 6. Security review checklist
 
