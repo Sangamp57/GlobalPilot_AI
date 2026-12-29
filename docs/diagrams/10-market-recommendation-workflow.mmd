@@ -1,0 +1,50 @@
+%% GlobalPilot AI — Market Recommendation Workflow
+%% Matches app/services/scoring.py, app/ml/train.py, app/agents/orchestrator.py
+%% Rendered in ARCHITECTURE.md and docs/diagrams/README.md
+flowchart LR
+  subgraph IN["1 · Inputs"]
+    direction TB
+    A["Product selection<br/>catalog search by name or HS code<br/>or product_id"]
+    B["Annual imports by market<br/>trade_statistics · flow = M · 2015–2025"]
+    A --> B
+  end
+
+  subgraph SC["2 · Eligibility and indicators"]
+    direction TB
+    C{"Eligible?<br/>≥ 2 observations and<br/>latest year ≥ product max − 1"}
+    C -- "No" --> X["Excluded with reason<br/>no data · insufficient history · stale data"]
+    C -- "Yes" --> D1["Trade indicators<br/>latest imports · window CAGR<br/>latest YoY · mean YoY momentum"]
+    C -- "Yes" --> D2["World Bank indicators · latest available<br/>GDP per capita · imports % of GDP<br/>CPI inflation"]
+  end
+
+  subgraph NR["3 · Normalization and scoring"]
+    direction TB
+    E["Normalize each component to 0–100<br/>log min-max: market size, economic strength<br/>min-max: growth, momentum, openness<br/>stability = 100 × max of 0 and 1 − |inflation| / 25"]
+    F["Weighted score = Σ normalized × weight<br/>defaults: size 25% · growth 25% · momentum 15%<br/>economic strength 15% · openness 10% · stability 10%<br/>weights normalized to sum to 1"]
+    G["Rank markets and assign grades<br/>A ≥ 75 · B ≥ 60 · C ≥ 45 · D below 45"]
+    H["Explainable results<br/>component table · narrative · sources"]
+    E --> F --> G --> H
+  end
+
+  subgraph OUT["4 · Target market and outputs"]
+    direction TB
+    I["Target market<br/>rank 1 unless the user selects another"]
+    J["Demand forecast<br/>XGBoost or selected model · 1–5 years<br/>90% interval · backtest metrics"]
+    K["Trade intelligence<br/>top importers · HS mapping<br/>data-derived constraints · official portals"]
+    L["Recommendations and report<br/>lead market · secondary market · forecast planning<br/>profitability · competitors · suppliers · marketing"]
+    M["Saved to ai_reports and exported as PDF"]
+    I --> J --> L
+    I --> K --> L
+    L --> M
+  end
+
+  IN --> SC
+  SC --> NR
+  NR --> OUT
+
+  classDef input fill:#e8efff,stroke:#2563eb,color:#0f1e3d
+  classDef calc fill:#f5f7fb,stroke:#64748b,color:#0f1e3d
+  classDef out fill:#e3f5f1,stroke:#0d9488,color:#0f1e3d
+  class A,B,D1,D2 input
+  class E,F,G,H calc
+  class L,M out

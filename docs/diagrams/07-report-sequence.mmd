@@ -1,0 +1,49 @@
+%% GlobalPilot AI — Business Report Generation Sequence Diagram
+%% Rendered in ARCHITECTURE.md and docs/diagrams/README.md
+sequenceDiagram
+  autonumber
+  actor User
+  participant FE as Next.js Frontend
+  participant API as FastAPI /api/v1/agents/report
+  participant ORCH as LangGraph Orchestrator
+  participant AG as 8 Specialist Agents
+  participant DB as Database
+  participant ML as Forecast Artefacts
+  participant PDF as ReportLab and matplotlib
+
+  User->>FE: Configure product, markets, pricing, marketing, research question
+  FE->>API: POST /agents/report with options and optional Bearer token
+  API->>API: Validate request with Pydantic and resolve product
+  API->>ORCH: run_report(request, product, user_id)
+  ORCH->>ORCH: StateGraph.invoke with ReportState
+  loop 8 agents in sequence, product_discovery to localized_marketing
+    ORCH->>AG: Execute node with shared state
+    AG->>DB: Query trade statistics, indicators, FX and user datasets
+    AG->>ML: Load forecast_artifacts.joblib when forecasting
+    ML-->>AG: xgboost.full, held-out predictions, residual quantiles
+    AG-->>ORCH: Section result, sources and summary
+    ORCH->>DB: INSERT agent_executions with status, duration_ms, sources
+  end
+  opt research_question provided
+    ORCH->>DB: Run grounded research assistant, intent and evidence
+  end
+  ORCH->>ORCH: synthesize executive summary, recommendations, assumptions, limitations, sources and 9 agent_runs
+  ORCH-->>API: Report JSON with status completed or partial
+  alt Authenticated user
+    API->>DB: INSERT ai_reports with report_json, product and target market
+    DB-->>API: report id
+  else Anonymous preview
+    API-->>API: id stays null and nothing is saved
+  end
+  API-->>FE: 200 Report JSON
+  FE-->>User: Render sections, charts and agent execution trace
+  opt Download PDF
+    User->>FE: Click Download PDF
+    FE->>API: GET /reports/{id}/pdf with Bearer token
+    API->>DB: Load ai_reports and check ownership or admin role
+    API->>PDF: build_report_pdf(report_json)
+    PDF->>PDF: Render forecast chart with matplotlib and lay out PDF with ReportLab
+    PDF-->>API: PDF bytes
+    API-->>FE: application/pdf
+    FE-->>User: Save GlobalPilot_Report_id.pdf
+  end

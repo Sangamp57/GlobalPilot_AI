@@ -1,0 +1,42 @@
+%% GlobalPilot AI — System Context Diagram
+%% Rendered in ARCHITECTURE.md and docs/diagrams/README.md
+flowchart LR
+  subgraph PEOPLE["People"]
+    BU["Business users<br/>SME sellers, exporters, analysts"]
+    AD["Administrators"]
+  end
+
+  subgraph SYSTEM["GlobalPilot AI"]
+    UI["Next.js web application<br/>bilingual EN / 中文 · light and dark · dashboards · reports"]
+    API["FastAPI backend<br/>REST API · authentication · rate limiting"]
+    CORE["Runtime AI and ML<br/>LangGraph orchestrator · 8 agents · XGBoost forecasts"]
+    STORE[("PostgreSQL or SQLite<br/>datasets · reports · agent logs · model registry")]
+    UI -->|"REST /api/v1 · JSON + JWT"| API
+    API --> CORE
+    API --> STORE
+    CORE --> STORE
+  end
+
+  subgraph EXT["External systems"]
+    CT["UN Comtrade<br/>annual import statistics"]
+    WB["World Bank<br/>World Development Indicators"]
+    FX["Frankfurter ECB rates<br/>+ ExchangeRate-API fallback"]
+    LLM["Optional DeepSeek-compatible<br/>LLM endpoint"]
+  end
+
+  BU -->|"HTTPS :3000"| UI
+  AD -->|"HTTPS :3000 · admin console"| UI
+  API -.->|"offline download scripts and admin refresh"| CT
+  API -.->|"offline download scripts and admin refresh"| WB
+  API -.->|"offline download scripts and admin refresh"| FX
+  API -.->|"only when an API key is configured"| LLM
+  API -.- RULE["Data policy<br/>no marketplace scraping<br/>no unauthorized APIs<br/>demo suppliers and competitors<br/>are labeled fictional samples"]
+
+  classDef person fill:#e8efff,stroke:#2563eb,color:#0f1e3d
+  classDef system fill:#e3f5f1,stroke:#0d9488,color:#0f1e3d
+  classDef ext fill:#e0f2fe,stroke:#0369a1,color:#0c2a4d
+  classDef note fill:#fef3c7,stroke:#d97706,color:#1f2937
+  class BU,AD person
+  class UI,API,CORE,STORE system
+  class CT,WB,FX,LLM ext
+  class RULE note

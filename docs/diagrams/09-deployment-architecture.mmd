@@ -1,0 +1,37 @@
+%% GlobalPilot AI — Deployment Architecture (Docker Compose)
+%% Matches docker-compose.yml, backend/Dockerfile and frontend/Dockerfile
+%% Rendered in ARCHITECTURE.md and docs/diagrams/README.md
+flowchart TB
+  BR["Web browser<br/>http://localhost:3000"]
+
+  subgraph COMPOSE["Docker Compose project globalpilot-ai · default bridge network"]
+    direction TB
+    subgraph FEC["frontend container · host port 3000"]
+      FE["Next.js 16 production server<br/>node:22-alpine multi-stage build<br/>next start · port 3000<br/>NEXT_PUBLIC_API_URL inlined at build time"]
+    end
+    subgraph BEC["backend container · host port 8000"]
+      BE["FastAPI + uvicorn · port 8000<br/>python:3.13-slim<br/>CMD alembic upgrade head → seed.py → uvicorn<br/>healthcheck: curl /health"]
+    end
+    subgraph DBC["db container · host port 5432"]
+      DB[("PostgreSQL 16 · postgres:16-alpine<br/>user and database globalpilot<br/>healthcheck: pg_isready")]
+    end
+    VOL[("named volume pgdata<br/>/var/lib/postgresql/data")]
+    FEC -->|"browser calls http://localhost:8000/api/v1"| BEC
+    BEC -->|"postgresql+psycopg://globalpilot:globalpilot@db:5432/globalpilot<br/>depends_on: db service_healthy"| DBC
+    DBC --- VOL
+  end
+
+  SRC["External services — optional<br/>UN Comtrade · World Bank<br/>Frankfurter / ExchangeRate-API<br/>DeepSeek-compatible LLM when API key is set"]
+  ENVV["Environment variables · .env / compose<br/>SECRET_KEY · CORS_ORIGINS · ADMIN and DEMO accounts<br/>DEEPSEEK_* · POSTGRES_* · NEXT_PUBLIC_API_URL"]
+
+  BR -->|"HTTP :3000"| FEC
+  BR -->|"HTTP :8000 · API and Swagger at /docs"| BEC
+  BEC -.->|"admin refresh · optional LLM"| SRC
+  ENVV -.-> COMPOSE
+
+  classDef ctr fill:#e8efff,stroke:#2563eb,color:#0f1e3d
+  classDef store fill:#e3f5f1,stroke:#0d9488,color:#0f1e3d
+  classDef ext fill:#e0f2fe,stroke:#0369a1,color:#0c2a4d
+  class FE,BE ctr
+  class DB,VOL store
+  class SRC ext

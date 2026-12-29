@@ -1,0 +1,51 @@
+%% GlobalPilot AI — Machine Learning Workflow
+%% Rendered in docs/MODEL_EVALUATION.md and docs/diagrams/README.md
+flowchart LR
+  CSV["Historical trade data<br/>trade_statistics.csv<br/>8,720 annual import values<br/>800 series = 20 HS4 products × 40 markets<br/>2015–2025"]
+
+  subgraph FE["1 · Feature engineering — app/ml/train.py"]
+    direction TB
+    F1["Per series and target year t: keep rows<br/>with ≥ 2 consecutive prior years"]
+    F2["14 features from years ≤ t−1 only<br/>lag1–3 · growth1–3 · growth means<br/>rolling mean and std · level · deviation<br/>product and country cross-sectional growth"]
+    F3["Target: log-growth = ln value at t − lag1"]
+    F1 --> F2 --> F3
+  end
+
+  subgraph SP["2 · Chronological splits"]
+    direction TB
+    A1["Train ≤ 2021<br/>4,000 feature rows<br/>→ validation rows 2022–2023 · 1,600"]
+    A2["Train ≤ 2023<br/>5,600 feature rows<br/>→ test rows 2024–2025 · 1,520"]
+    A3["Train ≤ 2025<br/>7,120 feature rows<br/>→ production model"]
+  end
+
+  subgraph MD["3 · Candidate models"]
+    direction TB
+    M1["Baselines<br/>naive · seasonal naive lag 2<br/>moving average 3 years · log-linear trend"]
+    M2["XGBoost on pooled features<br/>300 trees · depth 2 · lr 0.03 · histogram<br/>log-growth shrinkage 0.4 · growth bound ±60%"]
+  end
+
+  subgraph EV["4 · Evaluation and selection"]
+    direction TB
+    E1["Validation WAPE · USD scale<br/>XGBoost 12.791% ranked 1<br/>naive 13.057% · MA 16.044%<br/>trend 16.057% · seasonal 20.267%"]
+    E2["Test reported once<br/>XGBoost WAPE 13.851% · MAE 364.5M · RMSE 3.088B<br/>naive 14.585%"]
+    E3["Selected model: XGBoost<br/>lowest validation WAPE only"]
+    E1 --> E3 --> E2
+  end
+
+  subgraph AF["5 · Artefacts and runtime"]
+    direction TB
+    ART["backend/ml/artifacts<br/>forecast_artifacts.joblib · evaluation_report.json · 4 charts<br/>xgboost.val · xgboost.test · xgboost.full<br/>held-out predictions · residual quantiles q10/q90"]
+    RT["POST /api/v1/forecast<br/>history + recursive forecast 1–5 years<br/>90% intervals · backtest table<br/>model comparison · CSV export"]
+    ART --> RT
+  end
+
+  CSV --> FE
+  FE --> SP
+  SP --> MD
+  MD --> EV
+  EV --> AF
+
+  classDef data fill:#e3f5f1,stroke:#0d9488,color:#0f1e3d
+  classDef win fill:#e8efff,stroke:#2563eb,color:#0f1e3d
+  class CSV,ART data
+  class E3 win

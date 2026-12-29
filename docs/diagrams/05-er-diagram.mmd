@@ -1,0 +1,237 @@
+%% GlobalPilot AI — Entity Relationship Diagram
+%% Based on backend/app/models/models.py (18 tables)
+%% Rendered in docs/DATABASE.md and docs/diagrams/README.md
+erDiagram
+  USERS ||--o{ PROJECTS : "owns"
+  USERS ||--o{ PROFITABILITY_SCENARIOS : "saves"
+  USERS |o--o{ AI_REPORTS : "generates"
+  USERS |o--o{ AGENT_EXECUTIONS : "triggers"
+  USERS |o--o{ MARKET_SCORES : "computes"
+  USERS |o--o{ SUPPLIERS : "creates"
+  USERS |o--o{ COMPETITORS : "creates"
+  PRODUCTS |o--o{ PROJECTS : "target product"
+  COUNTRIES |o--o{ PROJECTS : "target market"
+  PRODUCTS ||--o{ TRADE_STATISTICS : "product"
+  COUNTRIES ||--o{ TRADE_STATISTICS : "reporter"
+  COUNTRIES ||--o{ COUNTRY_INDICATORS : "has"
+  PRODUCTS ||--o{ SUPPLIERS : "supplied product"
+  PRODUCTS ||--o{ COMPETITORS : "competing product"
+  PRODUCTS ||--o{ MARKET_SCORES : "scored product"
+  COUNTRIES ||--o{ MARKET_SCORES : "ranked market"
+  PRODUCTS ||--o{ FORECAST_RESULTS : "forecast product"
+  COUNTRIES ||--o{ FORECAST_RESULTS : "forecast market"
+  PROJECTS |o--o{ PROFITABILITY_SCENARIOS : "groups"
+  PROJECTS |o--o{ AI_REPORTS : "groups"
+  PROJECTS |o--o{ AGENT_EXECUTIONS : "groups"
+  PRODUCTS ||--o{ AI_REPORTS : "reported product"
+
+  USERS {
+    int id PK
+    string email "unique, lowercase"
+    string password_hash "bcrypt"
+    string full_name
+    string company "nullable"
+    string role "user or admin"
+    string locale "en or zh"
+    bool is_active
+    datetime created_at
+    datetime updated_at
+  }
+  PROJECTS {
+    int id PK
+    int user_id FK
+    string name
+    text description "nullable"
+    int product_id FK "nullable"
+    string market_code FK "nullable"
+    datetime created_at
+    datetime updated_at
+  }
+  PRODUCTS {
+    int id PK
+    string hs_code "unique HS4"
+    string name_en
+    string name_zh
+    string category
+    text description_en
+    text description_zh
+    string unit
+    json keywords
+    datetime created_at
+  }
+  COUNTRIES {
+    string code PK "ISO3"
+    string iso2
+    int comtrade_code "UN M49"
+    string name_en
+    string name_zh
+    string region
+    string income_level
+    string capital
+    float latitude
+    float longitude
+  }
+  TRADE_STATISTICS {
+    int id PK
+    int product_id FK
+    string country_code FK
+    int year
+    string flow "M imports"
+    float trade_value_usd
+    float net_weight_kg "nullable"
+    float quantity "nullable"
+    string quantity_unit "nullable"
+    string source
+    datetime retrieved_at "nullable"
+  }
+  COUNTRY_INDICATORS {
+    int id PK
+    string country_code FK
+    string indicator_code
+    string indicator_name
+    int year
+    float value
+    string source
+    datetime retrieved_at "nullable"
+  }
+  FX_RATES {
+    int id PK
+    string base_currency "USD"
+    string quote_currency
+    float rate
+    string rate_date
+    string source
+    datetime retrieved_at "nullable"
+  }
+  SUPPLIERS {
+    int id PK
+    int product_id FK
+    string name
+    string country_code "ISO3, not a FK"
+    string contact "nullable"
+    float price_per_unit
+    string currency
+    int moq "nullable"
+    int lead_time_days
+    float on_time_rate_pct "nullable"
+    float defect_rate_pct "nullable"
+    text certifications "nullable"
+    string verification_status
+    text verified_source "nullable"
+    text notes "nullable"
+    int created_by FK "nullable"
+    datetime created_at
+  }
+  COMPETITORS {
+    int id PK
+    int product_id FK
+    string name
+    string marketplace
+    float price
+    string currency
+    float rating "nullable"
+    int reviews_count "nullable"
+    int monthly_sales "nullable"
+    float revenue_estimate "nullable"
+    string url "nullable"
+    string source_type "demo_sample or user_upload"
+    text notes "nullable"
+    int created_by FK "nullable"
+    datetime created_at
+  }
+  MARKET_SCORES {
+    int id PK
+    int product_id FK
+    string country_code FK
+    json weights
+    float score
+    int rank "nullable"
+    json components
+    datetime computed_at
+    int user_id FK "nullable"
+  }
+  FORECAST_RESULTS {
+    int id PK
+    int product_id FK
+    string country_code FK
+    string model_used
+    int horizon
+    json result_json
+    float mae "nullable"
+    float rmse "nullable"
+    float wape_pct "nullable"
+    datetime computed_at
+  }
+  PROFITABILITY_SCENARIOS {
+    int id PK
+    int user_id FK
+    int project_id FK "nullable"
+    string name
+    json inputs
+    json outputs
+    datetime created_at
+  }
+  AI_REPORTS {
+    int id PK
+    int user_id FK "nullable"
+    int project_id FK "nullable"
+    string title
+    int product_id FK
+    string country_code "ISO3 target market, not a FK"
+    string status "completed or partial"
+    json report_json
+    datetime created_at
+  }
+  AGENT_EXECUTIONS {
+    int id PK
+    int user_id FK "nullable"
+    int project_id FK "nullable"
+    string agent_key
+    string agent_name
+    string status "completed, failed or skipped"
+    text summary
+    json sources
+    text error "nullable"
+    int duration_ms
+    datetime created_at
+  }
+  DATA_SOURCES {
+    int id PK
+    string key "unique"
+    string name
+    string organization
+    string url
+    string license
+    text description
+    datetime last_refreshed_at "nullable"
+    int record_count
+    string status "ready, running or error"
+    text notes
+    datetime updated_at
+  }
+  AI_CACHE {
+    int id PK
+    string cache_key "unique sha256"
+    string kind
+    string model "nullable"
+    json response_json
+    datetime created_at
+  }
+  APP_SETTINGS {
+    string key PK
+    json value
+    datetime updated_at
+  }
+  ML_MODELS {
+    int id PK
+    string name "unique"
+    string algorithm
+    string version
+    json metrics
+    json features
+    datetime trained_at "nullable"
+    int rows
+    string artifact_path
+    bool is_active
+    text notes
+  }

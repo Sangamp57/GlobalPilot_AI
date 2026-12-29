@@ -1,0 +1,43 @@
+%% GlobalPilot AI — User Activity Diagram
+%% Rendered in docs/USER_GUIDE.md and docs/diagrams/README.md
+flowchart TB
+  START(["Visitor opens GlobalPilot AI"]) --> BROWSE["Browse public pages without an account<br/>Dashboard · Products · Markets · Forecast<br/>Profitability · Marketing Studio · AI Assistant"]
+
+  subgraph PUB["Public exploration — no account required"]
+    direction LR
+    CHOOSE["Product discovery<br/>search by name or HS code · category filter"] --> SCORE["Market analysis<br/>run scoring · adjust weights · read explanation"]
+    SCORE --> FORECAST["Demand forecasting<br/>choose market, model, horizon · backtest<br/>and uncertainty · download CSV"]
+    FORECAST --> PROFIT["Profitability calculator<br/>cost, price, freight, fees<br/>margin · scenario comparison"]
+  end
+
+  BROWSE --> CHOOSE
+  PROFIT --> NEED{"Save work, generate a report<br/>or manage a dataset?"}
+  NEED -- "No" --> EXPLORE["Keep exploring<br/>Marketing Studio · AI Assistant"] --> DONE1(["Session complete"])
+  NEED -- "Yes" --> AUTH{"Signed in?"}
+  AUTH -- "No" --> LOGIN["Register or sign in<br/>JWT stored in localStorage · gp_token"] --> AUTHED
+  AUTH -- "Yes" --> AUTHED["Signed-in workspace"]
+
+  subgraph PRIV["Signed-in workspace"]
+    direction LR
+    DATASET["Competitor and supplier datasets<br/>add · edit · import CSV · analyze or evaluate"]
+    SAVEWORK["Save a research project<br/>or profitability scenario"]
+    REPORT["Reports<br/>configure product, markets, pricing,<br/>marketing language, research question"] --> RUN["Central orchestrator runs 9 steps<br/>8 agents + synthesis"] --> VIEW["Review report sections, recommendations,<br/>assumptions, limitations, agent trace"]
+    VIEW --> PDF["Download PDF report"]
+    VIEW --> DELETE["Delete saved report"]
+    ADMINC["Admin console<br/>data sources · users · settings"]
+  end
+
+  AUTHED --> DATASET
+  AUTHED --> SAVEWORK
+  AUTHED --> REPORT
+  AUTHED -->|"administrator only"| ADMINC
+  DATASET --> DONE2(["Task complete"])
+  SAVEWORK --> DONE2
+  PDF --> DONE2
+  DELETE --> DONE2
+  ADMINC --> DONE2
+
+  classDef page fill:#e8efff,stroke:#2563eb,color:#0f1e3d
+  classDef decision fill:#fef3c7,stroke:#d97706,color:#1f2937
+  class CHOOSE,SCORE,FORECAST,PROFIT,DATASET,SAVEWORK,REPORT,RUN,VIEW,PDF,DELETE,ADMINC page
+  class NEED,AUTH decision

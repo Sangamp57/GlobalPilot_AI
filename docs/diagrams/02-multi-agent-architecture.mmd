@@ -1,0 +1,57 @@
+%% GlobalPilot AI — Multi-Agent Architecture (LangGraph orchestrator + 8 runtime agents)
+%% Rendered in README.md §5 and docs/diagrams/README.md
+flowchart TB
+  REQ["POST /api/v1/agents/report<br/>product · markets · pricing · marketing options · research question"]
+
+  subgraph S1["Stage 1 — Market context"]
+    PD["1 · Product Discovery Agent<br/>ranks catalog opportunities<br/>size · growth · momentum · market"]
+    MI["2 · Market Intelligence Agent<br/>six-component scores · ranks markets<br/>selects target market"]
+    PD --> MI
+  end
+
+  subgraph S2["Stage 2 — Demand and trade · target market"]
+    DF["3 · Demand Forecasting Agent<br/>XGBoost / baselines · backtests<br/>90% interval · limitations"]
+    TI["4 · Trade Intelligence Agent<br/>flows · HS mapping · constraints<br/>official tariff portals only"]
+  end
+
+  subgraph S3["Stage 3 — Commercial analysis · independent"]
+    CA["5 · Competitor Analysis Agent<br/>user + demo_sample records · FX<br/>price bands · positioning"]
+    SE["6 · Supplier Evaluation Agent<br/>weighted scores · grades · flags"]
+    PA["7 · Profitability Analysis Agent<br/>landed cost · margin · ROI · break-even"]
+  end
+
+  subgraph S4["Stage 4 — Go-to-market"]
+    LM["8 · Localized Marketing Agent<br/>6 languages · offline templates<br/>optional cached LLM"]
+    RA["Research Assistant · service<br/>grounded answer · citations"]
+  end
+
+  STATE["ReportState<br/>validated sections · sources · agent_runs"]
+  SYN["Synthesize<br/>executive summary · prioritized recommendations<br/>assumptions · limitations · data sources"]
+  OUT["Report JSON<br/>saved to ai_reports when authenticated → PDF"]
+  NOTE["Failure isolation: a failing node is recorded as failed,<br/>dependants are skipped, and the report is marked partial"]
+
+  REQ --> PD
+  MI -->|"target market"| DF
+  MI -->|"target market"| TI
+  MI -->|"target market"| LM
+  REQ -->|"pricing"| PA
+  REQ -->|"pricing"| CA
+  REQ -->|"research question"| RA
+  PD --> STATE
+  MI --> STATE
+  DF --> STATE
+  TI --> STATE
+  CA --> STATE
+  SE --> STATE
+  PA --> STATE
+  LM --> STATE
+  RA --> STATE
+  STATE -.-> NOTE
+  STATE --> SYN --> OUT
+
+  classDef orch fill:#e8efff,stroke:#2563eb,color:#0f1e3d
+  classDef out fill:#e3f5f1,stroke:#0d9488,color:#0f1e3d
+  classDef note fill:#fef3c7,stroke:#d97706,color:#1f2937
+  class STATE,SYN orch
+  class OUT out
+  class NOTE note

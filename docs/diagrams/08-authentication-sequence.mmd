@@ -1,0 +1,58 @@
+%% GlobalPilot AI — Authentication Sequence Diagram
+%% Rendered in ARCHITECTURE.md and docs/diagrams/README.md
+sequenceDiagram
+  autonumber
+  actor User
+  participant FE as Next.js Frontend
+  participant API as FastAPI Auth Router
+  participant SEC as Security Layer
+  participant DB as Database users table
+
+  rect rgb(238, 244, 255)
+    Note over User,DB: Registration — POST /api/v1/auth/register
+    User->>FE: Submit email, password, full name
+    FE->>API: POST /auth/register
+    API->>DB: Check email uniqueness case-insensitively
+    alt Email already registered
+      API-->>FE: 409 Conflict
+    else New email
+      API->>SEC: hash_password with bcrypt, cost 12
+      API->>DB: INSERT users with role user and is_active true
+      API->>SEC: create_access_token HS256 with sub, role, exp
+      API-->>FE: 201 access_token, token_type, user
+      FE->>FE: Store token in localStorage key gp_token
+    end
+  end
+
+  rect rgb(227, 245, 241)
+    Note over User,DB: Login — POST /api/v1/auth/login
+    User->>FE: Submit email and password
+    FE->>API: POST /auth/login
+    API->>DB: Fetch user by email
+    API->>SEC: verify_password with bcrypt
+    alt Invalid credentials
+      API-->>FE: 401 Invalid email or password
+    else Inactive account
+      API-->>FE: 403 Account is inactive
+    else Valid credentials
+      API->>SEC: create_access_token, default expiry 720 minutes
+      API-->>FE: 200 access_token, token_type, user
+      FE->>FE: Store gp_token and load the profile
+    end
+  end
+
+  rect rgb(245, 247, 251)
+    Note over User,DB: Protected request — any /api/v1 route with Bearer token
+    FE->>API: Request with Authorization Bearer token
+    API->>SEC: decode_access_token, verify signature and expiry
+    API->>DB: Load user by subject id and check is_active
+    alt Missing, invalid or expired token
+      API-->>FE: 401 Unauthorized
+      FE->>FE: Clear gp_token and redirect to /login
+    else Active user
+      API->>API: Check role for admin routes and ownership for user resources
+      API-->>FE: 200 Response, or 403 Forbidden, or 404 for resources of other users
+    end
+  end
+
+  Note over FE,API: Auth endpoints are rate limited to 30 requests per minute per IP. Passwords are stored only as bcrypt hashes. Optional-auth endpoints such as /agents/report treat an invalid token as anonymous.

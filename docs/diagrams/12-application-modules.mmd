@@ -1,0 +1,49 @@
+%% GlobalPilot AI — Application Module Diagram
+%% Frontend modules: frontend/src · Backend modules: backend/app
+%% Rendered in ARCHITECTURE.md and docs/diagrams/README.md
+flowchart TB
+  subgraph FEW["Frontend — frontend/src"]
+    PAGES["app router pages<br/>landing · login · register · dashboard · products · markets · forecast<br/>competitors · suppliers · profitability · marketing · assistant<br/>reports · profile · admin"]
+    SHELL["components/shell<br/>AppShell · sidebar · top bar · language · theme"]
+    UIKIT["components/ui<br/>buttons · inputs · cards · tables · modal · tabs · badges"]
+    CHARTS["components/charts<br/>EChart wrapper · WorldMap · ForecastChart"]
+    REPORTV["components/reports<br/>ReportView"]
+    GUARDS["components/guards and auth<br/>AuthGate · AdminGate · AuthShell"]
+    LIB["lib<br/>api.ts · types.ts · i18n.ts · format.ts · hooks.ts · utils.ts"]
+    PAGES --> SHELL
+    PAGES --> UIKIT
+    PAGES --> CHARTS
+    PAGES --> REPORTV
+    PAGES --> GUARDS
+    PAGES --> LIB
+    SHELL --> LIB
+    GUARDS --> LIB
+  end
+
+  subgraph BEW["Backend — backend/app"]
+    ROUTERS["api/v1 routers (17)<br/>auth · projects · products · countries · fx · dashboard<br/>markets · trade · forecast · competitors · suppliers<br/>profitability · marketing · assistant · agents · reports · admin"]
+    CORE["core<br/>config · security · rate limiter · dependencies"]
+    SCHEMAS["schemas/api.py<br/>Pydantic request models"]
+    AGENTMOD["agents<br/>8 specialist agents · orchestrator · registry"]
+    SERVICES["services<br/>scoring · forecasting · profitability · competitor<br/>supplier · marketing · assistant · llm · pdf · fx · cache"]
+    DBMOD["models and db<br/>18 SQLAlchemy tables · session · Alembic migrations"]
+    MLMOD["ml/train.py and ml/artifacts<br/>training · evaluation · saved models"]
+    SCRIPTS["scripts<br/>data download · build_dataset · train_forecast · seed"]
+    ROUTERS --> CORE
+    ROUTERS --> SCHEMAS
+    ROUTERS --> SERVICES
+    ROUTERS --> AGENTMOD
+    AGENTMOD --> SERVICES
+    SERVICES --> DBMOD
+    SERVICES --> MLMOD
+    CORE --> DBMOD
+    SCRIPTS --> DBMOD
+    SCRIPTS --> MLMOD
+  end
+
+  LIB -->|"REST /api/v1 · JSON + Bearer JWT"| ROUTERS
+
+  classDef fe fill:#e8efff,stroke:#2563eb,color:#0f1e3d
+  classDef be fill:#e3f5f1,stroke:#0d9488,color:#0f1e3d
+  class PAGES,SHELL,UIKIT,CHARTS,REPORTV,GUARDS,LIB fe
+  class ROUTERS,CORE,SCHEMAS,AGENTMOD,SERVICES,DBMOD,MLMOD,SCRIPTS be

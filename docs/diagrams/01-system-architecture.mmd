@@ -1,0 +1,79 @@
+%% GlobalPilot AI — System Architecture
+%% Rendered in README.md §4 and docs/diagrams/README.md
+flowchart TB
+  subgraph clients["Users"]
+    direction LR
+    U1["Business user<br/>SME seller / analyst"]
+    U2["Administrator"]
+  end
+
+  subgraph frontend["Frontend — Next.js 16 · port 3000"]
+    direction LR
+    FE1["App Router pages (15)<br/>EN / 中文 · light / dark<br/>ECharts · WorldMap · ForecastChart · ReportView"]
+    FE2["lib/api.ts<br/>typed fetch client · JWT header"]
+    FE3["Offline assets<br/>Natural Earth GeoJSON · i18n · design tokens"]
+    FE1 --> FE2
+    FE1 --- FE3
+  end
+
+  subgraph backend["Backend — FastAPI · port 8000"]
+    direction LR
+    API["/api/v1 routers (17)<br/>auth · projects · products · countries · fx · dashboard<br/>markets · trade · forecast · competitors · suppliers<br/>profitability · marketing · assistant · agents · reports · admin"]
+    CORE["Core<br/>Pydantic validation · JWT / bcrypt<br/>rate limiter · CORS"]
+    ORCH["LangGraph Orchestrator<br/>+ 8 runtime agents"]
+    DET["Deterministic services<br/>scoring · forecasting runtime · profitability<br/>competitor · supplier · marketing · assistant"]
+    ML["Forecast runtime<br/>XGBoost + 4 baselines"]
+    PDF["PDF reports<br/>ReportLab + matplotlib"]
+    LLM["Optional LLM client<br/>DeepSeek-compatible<br/>cached · offline fallback"]
+    API --> CORE
+    API --> ORCH
+    ORCH --> DET
+    API --> DET
+    API --> PDF
+    DET --> ML
+    DET -.->|"optional"| LLM
+  end
+
+  subgraph data["Data layer"]
+    direction LR
+    DB[("PostgreSQL 16 · Docker<br/>SQLite · local dev / tests")]
+    ART[("Model artefacts<br/>forecast_artifacts.joblib<br/>evaluation_report.json")]
+    CACHE[("ai_cache table")]
+  end
+
+  subgraph sources["External data sources"]
+    direction LR
+    S1["UN Comtrade<br/>public preview API"]
+    S2["World Bank WDI<br/>API v2"]
+    S3["Frankfurter / ECB<br/>+ ExchangeRate-API"]
+    S5["Optional LLM endpoint"]
+  end
+
+  subgraph pipeline["Offline data pipeline — backend/scripts"]
+    direction LR
+    DL["download_comtrade<br/>download_worldbank · download_fx"] --> BUILD["build_dataset.py<br/>validate · clean · dedupe"]
+    BUILD --> SEED["seed.py"]
+    BUILD --> TRAIN["train_forecast.py"]
+  end
+
+  U1 --> FE1
+  U2 --> FE1
+  FE2 -->|"HTTPS JSON + Bearer JWT"| API
+  API --> DB
+  DET --> DB
+  ML --> ART
+  LLM --> CACHE
+  S1 --> DL
+  S2 --> DL
+  S3 --> DL
+  SEED --> DB
+  TRAIN --> ART
+  API -.->|"admin refresh"| S1
+  API -.->|"admin refresh"| S2
+  API -.->|"admin refresh"| S3
+  LLM -.->|"only when API key is configured"| S5
+
+  classDef ext fill:#e0f2fe,stroke:#0369a1,color:#0c2a4d
+  classDef store fill:#e3f5f1,stroke:#0d9488,color:#0f1e3d
+  class S1,S2,S3,S5 ext
+  class DB,ART,CACHE store
