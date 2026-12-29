@@ -1,0 +1,54 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local databases & caches
+*.db
+*.sqlite
+*.sqlite3
+backend/data/cache/
+backend/data/raw/
+backend/data/tmp/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+
+# Test / tooling artifacts
+playwright-report/
+test-results/
+blob-report/
+.e2e/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Worktrees
+.worktrees/
+
+# Misc
+*.log
+tmp/
