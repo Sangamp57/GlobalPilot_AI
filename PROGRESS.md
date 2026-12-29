@@ -4,14 +4,14 @@
 
 ## Current status
 
-- **Milestone:** M7 — Backend, data, ML, agents and API complete and verified; Agent 2 is finalizing the frontend on `feat/frontend`; integration/E2E and final docs next.
-- **Branches:** `main` (Agent 1, pushed) · `feat/frontend` worktree at `.worktrees/frontend` (Agent 2)
+- **Milestone:** M10 — **Project complete.** Backend, data pipeline, ML, agents, frontend, integration, E2E, Docker Compose stack, documentation and CI are implemented and verified.
+- **Branches:** `main` (integration, pushed) · `feat/frontend` (merged into `main` via `d846c2c`; kept on the remote for history)
 
 ## Completed
 
 ### M0 — Discovery (2026-12-29)
-- Verified GitHub repo `Sangamp57/GlobalPilot_AI` was empty; push credentials work through Git Credential Manager.
-- Toolchain: git 2.56, Node v26.13, npm 11.20, Python 3.15.2, Docker CLI 29.10 (daemon started later for verification).
+- Verified GitHub repo was empty; push credentials work through Git Credential Manager.
+- Toolchain: git 2.56, Node v26.13, npm 11.20, Python 3.15.2, Docker CLI/Desktop 29.10.
 - Verified live access: PyPI, World Bank API v2, UN Comtrade public preview API, Frankfurter FX API, ExchangeRate-API open access.
 - Comtrade preview constraints discovered: 1 period/request, ≤ 500 records/response, short-term rate limiting → batched + cached downloader.
 
@@ -20,30 +20,42 @@
 - Base commit `4096e3f` pushed to `main`; worktree `feat/frontend` moved inside the project folder (`.worktrees/frontend`).
 
 ### M2 — Data pipeline (2026-12-29)
-- Downloaded UN Comtrade: 22/22 batch-years (40 reporters × 20 HS4 × 2015–2025) → 8 720 clean observations, 800 series.
-- Downloaded World Bank WDI: 5 720 raw → 5 669 clean observations (13 indicators × 40 countries × 2015–2025).
+- UN Comtrade: 22/22 batch-years (40 reporters × 20 HS4 × 2015–2025) → 8 720 clean observations, 800 series.
+- World Bank WDI: 5 720 raw → 5 669 clean observations (13 indicators × 40 countries × 2015–2025).
 - FX snapshot: 32 currencies (ECB + ExchangeRate-API fallback, date 2026-12-28).
-- `build_dataset.py` produced processed CSVs + `data_quality_report.json` (0 trade rows dropped; 51 missing WB values dropped).
-- Fixed falsy-zero bug in partner-code validation (`0 or -1`).
+- `build_dataset.py` produced processed CSVs + `data_quality_report.json`.
 
 ### M3 — ML forecasting (2026-12-29)
-- 14 leakage-safe features; 5 models; chronological splits.
-- XGBoost selected on validation WAPE (12.791 % vs naive 13.057 %); test WAPE 13.851 % vs naive 14.585 %, best MAE/RMSE on both splits.
-- Artefacts saved (3 XGBoost models, predictions, residual quantiles) + evaluation report + 4 charts. `docs/MODEL_EVALUATION.md` written.
+- 14 leakage-safe features; 5 models; chronological splits; XGBoost selected (val WAPE 12.791 %, test WAPE 13.851 %) with artefacts, evaluation report and charts; `docs/MODEL_EVALUATION.md`.
 
 ### M4 — Backend services, agents & API (2026-12-29)
-- ORM models (18 tables), Pydantic schemas, FX, scoring, forecasting, profitability, competitor, supplier, marketing (6 languages), LLM client (optional, cached, offline fallback), grounded assistant, 8 agents, LangGraph orchestrator, PDF reports (ReportLab + matplotlib + CJK font).
-- 15 routers + `/health`; auth (bcrypt + JWT), rate limiter, ownership checks, CSV import/export, admin panel endpoints.
-- Seed script: 20 products, 40 countries, 8 720 trade rows, 5 669 indicators, 32 FX rates, 80 demo suppliers, 80 demo competitors, 3 ML model rows, 760 baseline market scores, demo + admin accounts.
+- ORM models (18 tables), Pydantic schemas, FX, scoring, forecasting, profitability, competitor, supplier, marketing (6 languages), LLM client, grounded assistant, 8 agents, LangGraph orchestrator, PDF reports.
+- 15 routers + `/health`; auth, rate limiting, ownership checks, CSV import/export, admin endpoints; idempotent seed script.
 - Smoke test (~100 checks) passed after fixing assistant intent/country-code bugs, orchestrator research-assistant key error, profitability rounding consistency, unsupported-currency validation.
 
 ### M5 — Tests, migrations, deployment files (2026-12-29)
-- Alembic initial migration (`0001_initial_schema.py`): upgrade/downgrade/check verified on SQLite **and PostgreSQL 16** (Docker container `gp-pg`), including seed idempotency and full API flow on PostgreSQL.
-- Pytest: **53 passed** (unit + integration). Pinned requirements + lock file; backend Dockerfile; docker-compose.yml validated (`docker compose config`); Docker image build in progress/verified below.
+- Alembic migration verified on SQLite and PostgreSQL 16 (upgrade/downgrade/check).
+- Pytest suite (grew to 62 tests incl. mocked LLM client and FX upsert); pinned requirements + lock; backend Dockerfile built and run healthy against PostgreSQL; `docker-compose.yml` validated.
 
-### M6 — Documentation set (2026-12-29)
-- docs/DATA_SOURCES.md, docs/MODEL_EVALUATION.md, docs/COMPETITION_DEMO.md, CONTRIBUTING.md, CHANGELOG.md; API_CONTRACT.md clarifications; TASKS/PROGRESS/DECISIONS updated.
+### M6 — Frontend (2026-12-29)
+- Frontend workstream delivered 15 pages, design system, i18n EN/中文, light/dark themes, ECharts visualizations, report renderer, admin console, Vitest tests (58), Dockerfile, `docs/USER_GUIDE.md`, `docs/DESIGN_SYSTEM.md` — commit `de0de55` pushed on `feat/frontend`.
+
+### M7 — Merge & integration (2026-12-29)
+- Reviewed `feat/frontend` (only `frontend/**`, `docs/USER_GUIDE.md`, `docs/DESIGN_SYSTEM.md` touched), merged into `main` as `d846c2c`.
+- Re-ran `npm ci`, `npm test` (58 passed) and `npm run build` (18 static routes) on merged `main`.
+
+### M8 — End-to-end browser verification (2026-12-29)
+- Playwright suite (`e2e/run-e2e.mjs`) — 18 steps covering every page and core workflow incl. CSV and PDF downloads, dark/Chinese mode, admin console, mobile viewport. **18/18 passed** against the local stack and again **18/18** against the Docker Compose production stack.
+- 31 screenshots captured from the running app into `docs/screenshots/`.
+
+### M9 — Full-stack Docker Compose + live refresh (2026-12-29)
+- `docker compose up -d --build`: db (healthy), backend (healthy, migrations + seed against PostgreSQL 16 in container), frontend (HTTP 200).
+- Live admin refresh against Compose backend: worldbank 200 (5 669 rows), fx 200 (32 rows) after fixing a leftover undefined `build_fx()` call in admin refresh (found by live test; regression test added).
+
+### M10 — CI incident, documentation, final push (2026-12-29)
+- Diagnosed GitHub Actions failure on `b96745f`: frontend job's `setup-node` cache path `frontend/package-lock.json` did not exist on `main` yet (frontend was still only on `feat/frontend`).
+- Fixed by pushing the frontend merge, upgrading workflow actions to Node-24 majors (`checkout@v7`, `setup-node@7`, `setup-python@v7`) and adding permissions/concurrency. CI run `52528046324` on `722801a`: **success** (backend + frontend jobs).
+- Wrote final `README.md`, `docs/TEST_REPORT.md`, updated TASKS/PROGRESS/CHANGELOG/DECISIONS.
 
 ## Next up
-- Agent 2: finish frontend, tests, build, commit/push `feat/frontend`, write `docs/USER_GUIDE.md` + `docs/DESIGN_SYSTEM.md`.
-- Agent 1: review & merge `feat/frontend`, run full-stack E2E with Playwright (screenshots), fix issues, final README, TEST_REPORT, final clean-install verification, final commit & push.
+- Nothing blocking. Optional future work: live DeepSeek LLM smoke test with a real key, richer authorized marketplace connectors, monthly trade data, shared rate-limit store for multi-worker deployments.

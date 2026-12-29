@@ -8,7 +8,7 @@ All notable changes to GlobalPilot AI are documented here. The format follows [K
 
 **Architecture & process**
 - Shared specification set: `REQUIREMENTS.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `AGENTS.md`, `TASKS.md`, `PROGRESS.md`, `DECISIONS.md`.
-- Two-agent workflow: Agent 1 on `main`, Agent 2 on `feat/frontend` in the git worktree `.worktrees/frontend`, merged after integration testing.
+- Contract-first workflow: backend, data and ML on `main`; frontend developed on `feat/frontend` (git worktree `.worktrees/frontend`) and merged into `main` (`d846c2c`) after review and integration testing.
 
 **Data pipeline**
 - UN Comtrade public-preview downloader (20 HS4 products × 40 markets × 2015–2025, 22 throttled and cached requests) → 8 720 annual import observations.
@@ -35,7 +35,22 @@ All notable changes to GlobalPilot AI are documented here. The format follows [K
 - Pinned dependencies (`requirements.txt`, `requirements.lock.txt`), backend `Dockerfile`, `docker-compose.yml` (PostgreSQL + backend + frontend), `.env.example`.
 
 **Testing**
-- 53 backend pytest tests (unit + integration) covering security, services, reference/trade/forecast APIs, auth/projects/datasets, reports/PDF and admin.
+- Backend pytest suite grown to **62 tests** (unit + integration incl. mocked optional-LLM client, caching, offline fallback, rate limiting, ownership, reports/PDF, admin, FX upsert).
+- Frontend Vitest suite: **58 tests** (format, utils, i18n, API client); `typecheck`, `lint`, production build verified.
+- Playwright end-to-end suite (`e2e/run-e2e.mjs`): **18/18 steps** against the running stack (CSV + PDF downloads, dark/Chinese mode, admin console, mobile viewport), executed against both the local dev stack and the Docker Compose production stack; 31 screenshots in `docs/screenshots/`.
+- PostgreSQL 16 verification: Alembic migration, idempotent seed, API flows, PDF, backend container health, full Compose stack (`db` + `backend` + `frontend`).
+- Live admin data-source refresh verified against upstream APIs (`worldbank` 5 669 rows, `fx` 32 rows).
 
-**Frontend** *(see `frontend/` and `docs/USER_GUIDE.md`)*
-- Next.js + TypeScript + Tailwind + ECharts application with landing, auth, dashboard, product discovery, market comparison, forecasting, competitor/supplier analysis, profitability calculator, marketing studio, research assistant, reports, profile and admin pages; light/dark themes; English/Chinese localization.
+**Frontend** *(merged from `feat/frontend` in `d846c2c`; see `frontend/` and `docs/USER_GUIDE.md`)*
+- Next.js 16.5.3 + React 19 + TypeScript + Tailwind v4 + ECharts 6 application with landing, auth, dashboard, product discovery, market comparison, forecasting, competitor/supplier analysis, profitability calculator, marketing studio, research assistant, reports, profile and admin pages (15 pages); shared report renderer; light/dark themes; English/Chinese localization; responsive mobile navigation; loading/empty/error states.
+
+### Fixed
+- Rate limiting no longer trusts a client-supplied `X-Forwarded-For` unless `TRUST_PROXY_HEADERS=true` (prevents limit bypass by header spoofing).
+- Admin FX refresh referenced an undefined `build_fx()` helper (found by live refresh test); replaced with a tested `_upsert_fx_rows` routine.
+- GitHub Actions: frontend job failed on `b96745f` because `frontend/package-lock.json` was not yet on `main`; resolved by merging `feat/frontend` and upgrading workflow actions to `checkout@v7`, `setup-node@v7`, `setup-python@v7`. Run `52528046324` on `722801a` is green.
+- Assistant intent detection: pricing questions containing “duty” are treated as profitability calculations; country codes no longer match ordinary words (e.g. “are” vs ARE); “which product …” maps to product discovery.
+
+### Changed
+- `POST /agents/report` lists exactly 9 `agent_runs` (orchestrator + 8 agents); the optional research question is an orchestrator service call.
+- Optional-auth endpoints treat invalid/expired tokens as anonymous report previews (documented in `API_CONTRACT.md`).
+- Profitability monthly/order totals derive from rounded per-unit values; unsupported currencies return 400 even with a manual exchange rate.

@@ -1,7 +1,7 @@
 # GlobalPilot AI — API Contract (v1)
 
-This document is the single source of truth shared by the backend (Agent 1) and the frontend (Agent 2).
-Backend implements it; frontend codes against it. Any change must be recorded in `DECISIONS.md` and announced to both agents.
+This document is the single source of truth shared by the backend and the frontend.
+The backend implements it; the frontend codes against it. Any change must be recorded in `DECISIONS.md` and reflected in the backend tests and the frontend API client.
 
 - **Base URL (local):** `http://localhost:8000/api/v1`
 - **Health check:** `GET http://localhost:8000/health` (outside `/api/v1`)
@@ -178,7 +178,7 @@ interface Project {
 
 ---
 
-## 6. Product Discovery (Agent 1 service)
+## 6. Product Discovery (Product Discovery Agent service)
 
 ### `GET /products/opportunities` (Public)
 Query: `category?`, `limit` (default 10, max 50), `w_size` (0.30), `w_growth` (0.30), `w_momentum` (0.20), `w_market` (0.20).
@@ -207,7 +207,7 @@ Response:
 
 ---
 
-## 7. Market Intelligence (Agent 2 service)
+## 7. Market Intelligence (Market Intelligence Agent service)
 
 ### `POST /markets/score` (Public)
 ```ts

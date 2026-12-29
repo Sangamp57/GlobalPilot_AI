@@ -6,7 +6,7 @@ GlobalPilot AI (智航跨境) is an intelligent cross-border e-commerce decision
 
 ```
                          ┌──────────────────────────────────────────────────────┐
-                         │                Next.js frontend (Agent 2)            │
+                         │                Next.js frontend                      │
                          │  App Router · TypeScript · Tailwind · ECharts        │
                          │  Dashboard · Products · Markets · Forecast ·         │
                          │  Competitors · Suppliers · Profitability ·           │
@@ -14,7 +14,7 @@ GlobalPilot AI (智航跨境) is an intelligent cross-border e-commerce decision
                          └───────────────────────────┬──────────────────────────┘
                                                      │ HTTPS / JSON (JWT Bearer)
                          ┌───────────────────────────▼──────────────────────────┐
-                         │                FastAPI backend (Agent 1)             │
+                         │                FastAPI backend                       │
                          │  /api/v1 routers · auth · rate limit · validation    │
                          ├──────────────────────────────────────────────────────┤
                          │            Central AI Orchestrator (LangGraph)       │
@@ -49,7 +49,7 @@ GlobalPilot AI (智航跨境) is an intelligent cross-border e-commerce decision
 
 ```
 GlobalPilot AI/
-├── backend/                     # Agent 1 ownership
+├── backend/                     # FastAPI backend, data pipeline, ML, runtime agents
 │   ├── app/
 │   │   ├── main.py              # FastAPI app, CORS, rate limit, router mounting
 │   │   ├── core/                # settings, security (JWT/bcrypt), rate limiter, deps
@@ -65,7 +65,7 @@ GlobalPilot AI/
 │   ├── ml/artifacts/            # trained model artifacts + evaluation JSON (committed)
 │   ├── alembic/                 # migrations
 │   └── tests/                   # pytest unit + integration tests
-├── frontend/                    # Agent 2 ownership
+├── frontend/                    # Next.js application
 │   ├── src/app/                 # Next.js App Router pages
 │   ├── src/components/          # layout, charts, tables, forms, UI primitives
 │   ├── src/lib/                 # typed API client, i18n, formatters, auth store

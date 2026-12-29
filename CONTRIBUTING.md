@@ -2,13 +2,14 @@
 
 Thank you for your interest in GlobalPilot AI (智航跨境). This guide explains how the project is structured, how to set up a development environment, and the conventions we follow.
 
-## Development model
+## Development workflow
 
-The initial implementation was built by two AI development agents (see `AGENTS.md`):
-- **Agent 1** — architecture, backend, data, ML, orchestration, integration and testing (branch `main`).
-- **Agent 2** — frontend, dashboards, visualizations, API integration and user documentation (branch `feat/frontend`, developed in the git worktree `.worktrees/frontend` and merged into `main` after review).
+GlobalPilot AI is developed by **Team Newton** (Yunnan University) using a contract-first, branch-based workflow:
 
-`API_CONTRACT.md` is the source of truth for the HTTP interface between frontend and backend. If you change an endpoint, update the contract and the backend tests in the same pull request.
+- **`main`** is the integration branch and is always kept working. Larger work (for example the complete frontend) is developed on a feature branch such as `feat/frontend` and merged into `main` after review and integration tests.
+- **`API_CONTRACT.md`** is the source of truth for the HTTP interface between frontend and backend. If you change an endpoint, update the contract, the backend tests and the frontend API client in the same pull request.
+- **`AGENTS.md`** describes the eight runtime AI agents of the product, how they are structured and the conventions every agent module must follow.
+- Every milestone updates `TASKS.md`, `PROGRESS.md`, `DECISIONS.md` and `CHANGELOG.md`, and is committed with a descriptive message.
 
 ## Repository layout
 

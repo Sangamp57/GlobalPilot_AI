@@ -56,3 +56,6 @@ Thumbs.db
 # Misc
 *.log
 tmp/
+
+# Next.js generated coding-assistant instructions (not part of the project docs)
+frontend/AGENTS.md
