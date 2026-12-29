@@ -126,7 +126,18 @@ Executed against the running Compose stack with the administrator account:
 - **Browsers other than Chrome:** E2E was executed in Chrome (desktop + emulated mobile viewport). The layout is responsive by design but Safari/Firefox were not executed.
 - **Multi-worker rate limiting:** in-memory limiter is per process by design (documented limitation).
 
-## 8. Reproduce
+## 8. Documentation and diagram validation
+
+| Check | Result |
+| --- | --- |
+| Mermaid sources (`docs/diagrams/*.mmd`, 12 diagrams) validated and rendered with `@mermaid-js/mermaid-cli` (Mermaid v11) | 12/12 rendered successfully; `.svg` and `.png` outputs generated |
+| Diagram rendering inspected | all 12 rendered previews reviewed (tables, labels and connectors present; no parse errors) |
+| Diagrams embedded in documentation | 12 diagrams embedded across `README.md` (2), `ARCHITECTURE.md` (8), `docs/DATABASE.md`, `docs/DATA_SOURCES.md`, `docs/MODEL_EVALUATION.md`, `docs/USER_GUIDE.md` |
+| Documentation content review | no references to internal development model assignments, coding-agent workflows or temporary planning instructions; counts and versions checked against the implementation (17 routers, 18 tables, 62 backend tests, 58 frontend tests, 18 E2E steps, 31 screenshots) |
+| Relative links and images in all markdown files | 70 relative links across 20 markdown files checked; 0 broken |
+| Documentation changes vs application code | documentation-only commit; backend and frontend test suites and CI remained green |
+
+## 9. Reproduce
 
 ```bash
 # Backend

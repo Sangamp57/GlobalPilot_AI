@@ -11,7 +11,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ## Phase 2 — Git & scaffolding
 - [x] T2.1 `git init -b main`, remote origin, identity
 - [x] T2.2 Base commit with docs/contract/map asset (pushed)
-- [x] T2.3 Feature branch `feat/frontend` with git worktree inside the project folder (`.worktrees/frontend`)
+- [x] T2.3 Feature branch `feat/frontend` created for the frontend workstream
 - [x] T2.4 Backend scaffold + pinned requirements + virtual environment
 - [x] T2.5 Frontend scaffold (commit `de0de55` pushed on `feat/frontend`)
 

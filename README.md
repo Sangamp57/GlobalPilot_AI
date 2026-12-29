@@ -2,431 +2,461 @@
 
 **Discover Products. Analyze Markets. Trade Smarter.**
 
+GlobalPilot AI is a cross-border e-commerce intelligence platform for SMEs and online sellers. It combines international trade analytics, macroeconomic indicators, reference exchange rates and a trained machine-learning demand-forecasting model with **eight specialized runtime AI agents** coordinated by a **LangGraph orchestrator**. The result is an explainable workspace that covers product discovery, market scoring, demand forecasting, competitor and supplier analysis, unit economics, localized marketing and complete business-intelligence reports with PDF export.
+
+The application is bilingual (English / 简体中文), supports light and dark themes, and works fully offline — no paid AI API is required. An optional DeepSeek-compatible LLM can enhance marketing copy and research answers when an API key is configured.
+
 **Team Newton · Yunnan University · National University E-commerce Innovation Competition (三创赛)**
 
-GlobalPilot AI is an intelligent cross-border e-commerce decision-support platform for SMEs and online sellers. It turns open international trade statistics, macroeconomic indicators and daily reference exchange rates into explainable product and market opportunity scores, trained machine-learning demand forecasts, supplier and competitor analyses, unit economics and localized marketing copy — coordinated by **eight specialized AI agents** under a **LangGraph orchestrator** that produces a complete business-intelligence report with PDF export.
-
-The platform is bilingual (English / 简体中文), supports light and dark themes, runs entirely **offline without any paid AI API**, and allows an optional DeepSeek-compatible LLM for marketing copy and the research assistant.
-
-| Item | Value |
+| | |
 | --- | --- |
-| Backend tests | 62 passed (pytest, real Alembic migration + seed) |
-| Frontend tests | 58 passed (Vitest) · production build ✓ |
-| End-to-end browser tests | 18/18 Playwright steps passed against the running stack |
-| GitHub Actions CI | Both jobs green (backend pytest, frontend tests + build) |
-| Forecast model | XGBoost — validation WAPE **12.79 %**, held-out test WAPE **13.85 %** (naive baseline: 13.06 % / 14.59 %) |
-| Data | 8 720 annual import observations · 20 HS4 products · 40 markets · 2015–2025 · 5 669 World Bank observations · 32 FX rates |
+| Data | 8,720 annual import observations · 20 HS4 products · 40 markets · 2015–2025 · 5,669 World Bank indicator values · 32 FX rates |
+| Forecasting | XGBoost selected on validation WAPE **12.79 %**; held-out test WAPE **13.85 %** (naive baseline 13.06 % / 14.59 %) |
+| Backend | FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL 16 / SQLite · 17 routers · 18 tables · **62 passing tests** |
+| Frontend | Next.js 16 · React 19 · TypeScript · Tailwind CSS v4 · Apache ECharts 6 · **58 passing tests** · 15 pages |
+| End-to-end | Playwright browser suite · **18/18 steps passing** against the running stack and the Docker Compose stack |
+| CI | GitHub Actions: backend pytest + frontend tests and production build — passing |
 
 ---
 
-## 1. Introduction
+## 1. Project overview
 
-Cross-border e-commerce decisions — which product to sell, which country to enter, how large demand will be, whether unit economics work, which supplier to trust, how to write a foreign-language listing — usually require analysts, expensive market-research subscriptions or data-science teams. GlobalPilot AI packages these capabilities into one transparent workspace:
+Cross-border sellers must answer four practical questions: what to sell, where to sell it, whether the unit economics work, and how to go to market. GlobalPilot AI answers them with traceable data instead of guesswork:
 
-- **Open data only:** UN Comtrade public preview API, World Bank WDI API v2, Frankfurter (ECB reference rates) with ExchangeRate-API open-access fallback, Natural Earth map geometry. No scraping, no unauthorized sources.
-- **Real machine learning:** a pooled XGBoost model trained on genuine historical trade data, compared against four baselines with chronological splits (no leakage) and honest held-out metrics.
-- **Deterministic core:** scoring, forecasting, profitability, competitor and supplier analysis are pure Python computations — the LLM is optional and never asked to do arithmetic.
-- **No fabricated facts:** tariffs and legal requirements are never invented (only official lookup portals are linked); demo supplier/competitor datasets are fictional and labeled `demo_sample` everywhere.
+- **Open data only.** UN Comtrade public preview API (annual imports by HS4 product and reporting economy), World Bank World Development Indicators, Frankfurter/ECB reference rates with an ExchangeRate-API fallback, and Natural Earth map geometry. No scraping and no unauthorized marketplace APIs.
+- **Real machine learning.** A pooled XGBoost model trained on genuine historical trade data, compared against four baselines with chronological splits and reported with held-out metrics.
+- **Deterministic analytics.** Scoring, forecasting, profitability, competitor and supplier analysis are computed in Python; the optional LLM never performs arithmetic and never invents figures.
+- **Honest data handling.** Import statistics are presented as a trade-based demand proxy, not consumer sales. Tariff rates and legal requirements are never invented — only official lookup portals are linked. Fictional demo suppliers and competitors are explicitly labeled `demo_sample`.
 
-## 2. Problem statement and objectives
+## 2. Problem statement
 
-**Problem.** SMEs and student sellers in Yunnan and across China face a data gap when going cross-border: public trade statistics exist but are technical and fragmented; commercial intelligence tools are costly; general-purpose chatbots hallucinate numbers and cannot be audited.
+Small and medium-sized enterprises and student sellers rarely have analysts, market-research subscriptions or data-science teams. Public trade and macroeconomic data exist but are fragmented, technical and difficult to convert into decisions, while general-purpose chatbots tend to produce confident but unverifiable numbers.
 
-**Objectives**
+GlobalPilot AI addresses this by combining legitimate open data, transparent scoring formulas, an evaluated forecasting model and specialized agents that explain their outputs:
 
-1. Turn legitimate open trade and macro data into explainable product and market opportunity scores with adjustable weights.
-2. Train and honestly evaluate a real forecasting model for import demand (a trade-based demand proxy).
-3. Provide deterministic financial, supplier and competitor analysis where every number traces to data or explicit user assumptions.
-4. Coordinate eight specialized agents through a central orchestrator into a complete business-intelligence report and PDF.
-5. Work fully offline for demonstrations; optional LLM enhancement with caching and safe fallback.
-6. Be bilingual, responsive and usable by non-technical sellers.
+1. Turn trade and macro data into explainable product and market opportunity scores with adjustable weights.
+2. Train and honestly evaluate a forecasting model for import demand.
+3. Provide deterministic financial, supplier and competitor analysis where every figure traces to data or explicit user assumptions.
+4. Coordinate eight runtime agents into one complete business-intelligence report and PDF.
+5. Remain fully usable offline for demonstrations, with optional LLM enhancement.
 
-## 3. Implemented features
+## 3. Main features
 
-| Module | What works (verified end-to-end) |
+| Module | Capabilities |
 | --- | --- |
-| **Dashboard** | KPI cards, interactive ECharts world map (opportunity scores, country detail panel), market ranking, global demand trend, top product opportunities, live agent activity feed, research-project workspace (create/delete projects) |
-| **Product Discovery** | Search by name/HS code (EN/ZH), category filter, ranked product opportunities with transparent size/growth/momentum/market breakdown, product comparison, jump to market/forecast analysis |
-| **Market Intelligence** | Compare up to 40 markets for any product with six adjustable weights, normalized 0–100 scores, grades, component explanations, radar/breakdown charts, score map, excluded-country reasons, country profile panel |
-| **Demand Forecasting** | XGBoost + four baselines, 1–5 year horizon, history + forecast chart with 90 % uncertainty band, held-out MAE/RMSE/WAPE, backtest actual-vs-predicted table, model comparison, feature importance, global evaluation report, CSV export |
-| **Competitor Analysis** *(auth)* | CRUD records, CSV import/export with row-level validation, price statistics, price bands, positioning, value score, deterministic opportunities, evidence, demo-sample labeling |
-| **Supplier Evaluation** *(auth)* | CRUD records, CSV import/export, adjustable weights (price, delivery, reliability, quality), ranked grades, component breakdown, verification flags, evidence |
-| **Profitability** | Per-unit landed cost, duty, platform/payment fees, marketing, profit, margin, ROI, break-even price; editable assumptions incl. FX; scenario comparison (2–6 scenarios); saved scenarios *(auth)*; verified vs estimated classification and warnings |
-| **Marketing Studio** | Localized listing titles, bullet points, descriptions, SEO keywords, ad headlines/descriptions, campaign ideas and hashtags in **English, 简体中文, Español, Français, Deutsch, العربية**; channels (marketplace/social/search/email); tones; offline templates + optional LLM enhancement |
-| **AI Research Assistant** | Grounded answers for market, forecast, profitability, supplier, competitor, HS-code, product and marketing questions with citations, evidence, suggestions and limitations; computes profit from numbers in the question; refuses to invent tariffs/legal rules; optional LLM rephrasing |
-| **Reports** *(auth)* | Central orchestrator run (8 agents + synthesizer), executive summary, market analysis, forecast, trade intelligence, competitor/supplier/profitability/marketing sections, optional research answer, prioritized recommendations with basis, assumptions, limitations, data sources, agent execution trace, saved reports, professional PDF export, delete |
-| **Administration** *(admin)* | Platform statistics, data-source registry with live refresh (worldbank/fx synchronous, comtrade background), user management (activate/deactivate, role), model artifacts, LLM configuration and non-secret settings; API keys are never stored or returned |
-| **Accounts** | Registration, login, bcrypt password hashing, JWT (HS256), profile & password change, locale preference, role-based access, ownership checks |
-| **Platform** | English/中文 i18n, light/dark themes, responsive desktop/mobile layouts, loading skeletons, empty/error states with retry, rate limiting, input validation, CORS allow-list |
+| **Dashboard** | KPI cards, interactive ECharts world map with country detail panel, market ranking, global demand trend, top product opportunities, live agent activity feed, research-project workspace |
+| **Product Discovery** | Search by name or HS code (EN/ZH), category filter, ranked product opportunities with size / growth / momentum / market breakdown, product comparison |
+| **Market Intelligence** | Compare up to 40 markets with six adjustable weights, normalized 0–100 scores, grades, component explanations, radar and breakdown charts, score map, excluded-country reasons, country profile panel |
+| **Demand Forecasting** | XGBoost and four baselines, 1–5 year horizon, forecast chart with 90 % uncertainty band, held-out MAE/RMSE/WAPE, backtest table, model comparison, feature importance, global evaluation report, CSV export |
+| **Competitor Analysis** *(signed in)* | CRUD records, CSV import/export with row-level validation, price statistics and bands, positioning, value score, deterministic opportunities, evidence, demo-sample labeling |
+| **Supplier Evaluation** *(signed in)* | CRUD records, CSV import/export, adjustable weights (price, delivery, reliability, quality), graded ranking, component breakdown, verification flags, evidence |
+| **Profitability** | Per-unit landed cost, duty, platform/payment fees, marketing, profit, margin, ROI and break-even price; editable assumptions including FX; comparison of 2–6 scenarios; saved scenarios |
+| **Marketing Studio** | Localized listing titles, bullet points, descriptions, SEO keywords, ad headlines/descriptions, campaign ideas and hashtags in English, 简体中文, Español, Français, Deutsch and العربية; four channels; three tones; offline templates plus optional LLM enhancement |
+| **AI Research Assistant** | Grounded answers for market, forecast, profitability, supplier, competitor, HS-code, product and marketing questions with citations, evidence, suggestions and limitations; computes profit from numbers in the question; refuses to invent tariffs or legal rules |
+| **Reports** *(signed in)* | Central orchestrator run (8 agents + synthesis), executive summary, market analysis, forecast, trade intelligence, competitor/supplier/profitability/marketing sections, optional research answer, prioritized recommendations, assumptions, limitations, sources, agent execution trace, PDF export, saved reports |
+| **Administration** *(admin)* | Platform statistics, data-source registry with live refresh (World Bank and FX synchronous, Comtrade in the background), user management, LLM settings, model artefacts; API keys are read from environment variables only |
+| **Accounts** | Registration and login, bcrypt password hashing, JWT (HS256), profile and password change, role-based access, ownership checks |
+| **Platform** | English/中文 localization, light and dark themes, responsive desktop and mobile layouts, loading/empty/error states, per-IP rate limiting, input validation |
 
 ## 4. System architecture
 
-```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│  Next.js 16 frontend (App Router · TypeScript · Tailwind v4 · ECharts 6)     │
-│  Landing · Login/Register · Dashboard · Products · Markets · Forecast ·      │
-│  Competitors · Suppliers · Profitability · Marketing Studio · AI Assistant · │
-│  Reports · Profile · Admin          i18n EN/中文 · light/dark · responsive    │
-└───────────────────────────────────┬──────────────────────────────────────────┘
-                                    │  HTTPS / JSON (JWT Bearer)  ·  /api/v1
-┌───────────────────────────────────▼──────────────────────────────────────────┐
-│  FastAPI backend (Python 3.13+ · SQLAlchemy 2.1 · Pydantic 2 · uvicorn)      │
-│  auth · rate limiting · validation · ownership checks · 15 routers           │
-├──────────────────────────────────────────────────────────────────────────────┤
-│  Central AI Orchestrator — LangGraph StateGraph                              │
-│  1 Product Discovery → 2 Market Intelligence → 3 Demand Forecasting →        │
-│  4 Trade Intelligence → 5 Competitor Analysis → 6 Supplier Evaluation →      │
-│  7 Profitability Analysis → 8 Localized Marketing → Research Assistant →     │
-│  Synthesize (summary · prioritized recommendations · assumptions · sources)  │
-├──────────────────────────────────────────────────────────────────────────────┤
-│  Deterministic services: scoring · forecasting runtime · profitability ·     │
-│  competitor · supplier · marketing templates · assistant · PDF (ReportLab)   │
-│  Optional LLM client (DeepSeek-compatible, DB response cache, offline first) │
-├──────────────────────────────────────────────────────────────────────────────┤
-│  SQLAlchemy models (18 tables) · Alembic migrations · PostgreSQL / SQLite    │
-└───────────────────────────────────┬──────────────────────────────────────────┘
-                                    │
-       ┌────────────────────────────┼─────────────────────────────┐
-       ▼                            ▼                             ▼
-  UN Comtrade                 World Bank WDI                Frankfurter (ECB)
-  annual imports, HS4,        GDP, GDP/capita, inflation,   + ExchangeRate-API
-  reporters, 2015–2025        openness, internet, etc.      reference FX (32)
-```
+```mermaid
+%% GlobalPilot AI — System Architecture
+%% Rendered in README.md §4 and docs/diagrams/README.md
+flowchart TB
+  subgraph clients["Users"]
+    direction LR
+    U1["Business user<br/>SME seller / analyst"]
+    U2["Administrator"]
+  end
 
-### Repository layout
+  subgraph frontend["Frontend — Next.js 16 · port 3000"]
+    direction LR
+    FE1["App Router pages (15)<br/>EN / 中文 · light / dark<br/>ECharts · WorldMap · ForecastChart · ReportView"]
+    FE2["lib/api.ts<br/>typed fetch client · JWT header"]
+    FE3["Offline assets<br/>Natural Earth GeoJSON · i18n · design tokens"]
+    FE1 --> FE2
+    FE1 --- FE3
+  end
 
-```
-GlobalPilot AI/
-├── backend/
-│   ├── app/
-│   │   ├── main.py                 # FastAPI app, CORS, rate limit, /health
-│   │   ├── core/                   # settings, security (bcrypt/JWT), rate limiter, deps
-│   │   ├── db/session.py           # engine, session, Base (SQLite + PostgreSQL)
-│   │   ├── models/models.py        # 18 ORM tables with constraints & indexes
-│   │   ├── schemas/api.py          # Pydantic request schemas
-│   │   ├── api/v1/                 # 15 routers (auth, projects, products, markets, …)
-│   │   ├── services/               # scoring, forecasting, profitability, competitor,
-│   │   │                           # supplier, marketing, assistant, llm, pdf, fx, cache
-│   │   ├── agents/                 # 8 specialist agents + LangGraph orchestrator + registry
-│   │   └── ml/train.py             # feature engineering, training, evaluation, charts
-│   ├── alembic/                    # initial migration (SQLite + PostgreSQL verified)
-│   ├── scripts/
-│   │   ├── data/                   # catalog, download_comtrade/worldbank/fx, build_dataset
-│   │   ├── train_forecast.py       # retrain models & regenerate artefacts
-│   │   └── seed.py                 # idempotent database seeding
-│   ├── data/processed/             # cleaned datasets (committed)
-│   ├── ml/artifacts/               # models (.joblib), evaluation_report.json, charts
-│   ├── tests/                      # 61 pytest tests
-│   ├── Dockerfile · requirements.txt · requirements.lock.txt
-├── frontend/
-│   ├── src/app/                    # 15 pages (App Router)
-│   ├── src/components/             # shell, charts (ECharts), reports, ui kit, guards
-│   ├── src/lib/                    # typed API client, types, i18n, format, hooks
-│   ├── src/lib/__tests__/          # 58 Vitest tests
-│   ├── public/geo/world-countries.geojson
-│   ├── Dockerfile · package.json · vitest.config.mts
-├── e2e/                            # Playwright browser verification (18 steps)
-├── docs/                           # screenshots, USER_GUIDE, DESIGN_SYSTEM, DATA_SOURCES,
-│                                   # MODEL_EVALUATION, COMPETITION_DEMO, TEST_REPORT
-├── .github/workflows/ci.yml        # GitHub Actions CI
-├── docker-compose.yml              # PostgreSQL 16 + backend + frontend
-├── API_CONTRACT.md · ARCHITECTURE.md · REQUIREMENTS.md · AGENTS.md
-├── TASKS.md · PROGRESS.md · DECISIONS.md · CHANGELOG.md · CONTRIBUTING.md
-└── .env.example
-```
+  subgraph backend["Backend — FastAPI · port 8000"]
+    direction LR
+    API["/api/v1 routers (17)<br/>auth · projects · products · countries · fx · dashboard<br/>markets · trade · forecast · competitors · suppliers<br/>profitability · marketing · assistant · agents · reports · admin"]
+    CORE["Core<br/>Pydantic validation · JWT / bcrypt<br/>rate limiter · CORS"]
+    ORCH["LangGraph Orchestrator<br/>+ 8 runtime agents"]
+    DET["Deterministic services<br/>scoring · forecasting runtime · profitability<br/>competitor · supplier · marketing · assistant"]
+    ML["Forecast runtime<br/>XGBoost + 4 baselines"]
+    PDF["PDF reports<br/>ReportLab + matplotlib"]
+    LLM["Optional LLM client<br/>DeepSeek-compatible<br/>cached · offline fallback"]
+    API --> CORE
+    API --> ORCH
+    ORCH --> DET
+    API --> DET
+    API --> PDF
+    DET --> ML
+    DET -.->|"optional"| LLM
+  end
 
-For deeper detail see `ARCHITECTURE.md`, `API_CONTRACT.md` (source of truth for the API), `docs/DATA_SOURCES.md` and `docs/MODEL_EVALUATION.md`.
+  subgraph data["Data layer"]
+    direction LR
+    DB[("PostgreSQL 16 · Docker<br/>SQLite · local dev / tests")]
+    ART[("Model artefacts<br/>forecast_artifacts.joblib<br/>evaluation_report.json")]
+    CACHE[("ai_cache table")]
+  end
 
-## 5. AI agent workflow
+  subgraph sources["External data sources"]
+    direction LR
+    S1["UN Comtrade<br/>public preview API"]
+    S2["World Bank WDI<br/>API v2"]
+    S3["Frankfurter / ECB<br/>+ ExchangeRate-API"]
+    S5["Optional LLM endpoint"]
+  end
 
-```
-POST /api/v1/agents/report
-        │
-        ▼
-┌─────────────────────── LangGraph StateGraph (ReportState) ───────────────────────┐
-│ product_discovery → market_intelligence → demand_forecasting → trade_intelligence │
-│ → competitor_analysis → supplier_evaluation → profitability_analysis →            │
-│ localized_marketing → research_assistant (service) → synthesize → END             │
-└──────────────────────────────────────────────────────────────────────────────────┘
+  subgraph pipeline["Offline data pipeline — backend/scripts"]
+    direction LR
+    DL["download_comtrade<br/>download_worldbank · download_fx"] --> BUILD["build_dataset.py<br/>validate · clean · dedupe"]
+    BUILD --> SEED["seed.py"]
+    BUILD --> TRAIN["train_forecast.py"]
+  end
+
+  U1 --> FE1
+  U2 --> FE1
+  FE2 -->|"HTTPS JSON + Bearer JWT"| API
+  API --> DB
+  DET --> DB
+  ML --> ART
+  LLM --> CACHE
+  S1 --> DL
+  S2 --> DL
+  S3 --> DL
+  SEED --> DB
+  TRAIN --> ART
+  API -.->|"admin refresh"| S1
+  API -.->|"admin refresh"| S2
+  API -.->|"admin refresh"| S3
+  LLM -.->|"only when API key is configured"| S5
+
+  classDef ext fill:#e0f2fe,stroke:#0369a1,color:#0c2a4d
+  classDef store fill:#e3f5f1,stroke:#0d9488,color:#0f1e3d
+  class S1,S2,S3,S5 ext
+  class DB,ART,CACHE store
 ```
 
-| # | Agent (key) | Core computation | Data sources | LLM? |
-| --- | --- | --- | --- | --- |
-| 1 | **Product Discovery** (`product_discovery`) | Weighted opportunity score: import size 30 %, CAGR 30 %, YoY momentum 20 %, average market score 20 % (adjustable) | UN Comtrade, World Bank | No |
-| 2 | **Market Intelligence** (`market_intelligence`) | Six normalized components (market size, growth, momentum, economic strength, openness, stability) with adjustable weights, grades, explanations, exclusions | UN Comtrade, World Bank | No |
-| 3 | **Demand Forecasting** (`demand_forecasting`) | XGBoost / naive / seasonal naive / moving average / log-linear trend; backtests, 90 % intervals, metrics, limitations | UN Comtrade, trained artefacts | No |
-| 4 | **Trade Intelligence** (`trade_intelligence`) | Import flows and shares, HS4 mapping, official tariff lookup portals, data-derived constraints (never invented tariffs) | UN Comtrade, World Bank, official portals (links only) | No |
-| 5 | **Competitor Analysis** (`competitor_analysis`) | Price statistics, bands, price index, value score, deterministic opportunities and disclaimers | User records + labeled `demo_sample` data; FX | No |
-| 6 | **Supplier Evaluation** (`supplier_evaluation`) | Weighted scores: price 30 %, delivery 20 %, reliability 30 %, quality 20 % (adjustable), grades, flags | User records + labeled `demo_sample` data; FX | No |
-| 7 | **Profitability Analysis** (`profitability_analysis`) | Deterministic landed cost, duty, fees, profit, margin, ROI, break-even; scenario comparison | User assumptions + FX | No |
-| 8 | **Localized Marketing** (`localized_marketing`) | Listing, SEO, ads, campaigns, hashtags in 6 languages, 4 channels, 3 tones | Product catalog, user features | Optional (cached) |
-| — | **Central Orchestrator** (`orchestrator`) | LangGraph execution, per-agent timing/status/error isolation, executive summary, prioritized recommendations, assumptions, limitations, source list | All of the above | Optional via assistant |
-| — | **AI Research Assistant** (service) | Grounded intent detection and deterministic answers with citations and evidence; optional LLM rephrasing with strict grounding | Platform data + user context | Optional (cached) |
+- **Frontend** (`frontend/`): Next.js App Router pages call the backend through a typed fetch client (`src/lib/api.ts`) that attaches the JWT when present. Charts use ECharts, including the world map built from the committed Natural Earth GeoJSON.
+- **Backend** (`backend/app/`): 17 FastAPI routers under `/api/v1`, Pydantic request validation, JWT/bcrypt security, a per-IP sliding-window rate limiter, deterministic services, the LangGraph orchestrator and the forecasting runtime.
+- **Data layer**: PostgreSQL 16 in Docker Compose (SQLite for local development and tests), 18 SQLAlchemy tables managed by Alembic, model artefacts under `backend/ml/artifacts/`, and an `ai_cache` table for optional LLM responses.
+- **Offline pipeline** (`backend/scripts/`): cached and throttled downloads, validation and cleaning, model training, and an idempotent seed script.
 
-Each agent has a typed input/output contract (`API_CONTRACT.md`), validation, error isolation (a failed agent marks the report `partial` instead of crashing), data-source references and an execution audit row (`agent_executions`). `GET /api/v1/agents` exposes the full registry; `POST /api/v1/agents/run` runs any agent individually.
+Detailed architecture, including deployment and module diagrams, is in [`ARCHITECTURE.md`](ARCHITECTURE.md); the API contract is in [`API_CONTRACT.md`](API_CONTRACT.md).
 
-**Offline-first AI.** With no `DEEPSEEK_API_KEY`, `demo_mode` is `true` and every feature works deterministically: six-language marketing templates, grounded research assistant, all scoring/forecasting/report/PDF functions. When a key is configured (and `LLM_ENABLED=true`, toggled in Admin → Settings), marketing copy and assistant answers can be enhanced through an OpenAI-compatible DeepSeek endpoint; responses are cached in `ai_cache` and any failure falls back to offline output with a note.
+## 5. AI workflow
+
+```mermaid
+%% GlobalPilot AI — Multi-Agent Architecture (LangGraph orchestrator + 8 runtime agents)
+%% Rendered in README.md §5 and docs/diagrams/README.md
+flowchart TB
+  REQ["POST /api/v1/agents/report<br/>product · markets · pricing · marketing options · research question"]
+
+  subgraph S1["Stage 1 — Market context"]
+    PD["1 · Product Discovery Agent<br/>ranks catalog opportunities<br/>size · growth · momentum · market"]
+    MI["2 · Market Intelligence Agent<br/>six-component scores · ranks markets<br/>selects target market"]
+    PD --> MI
+  end
+
+  subgraph S2["Stage 2 — Demand and trade · target market"]
+    DF["3 · Demand Forecasting Agent<br/>XGBoost / baselines · backtests<br/>90% interval · limitations"]
+    TI["4 · Trade Intelligence Agent<br/>flows · HS mapping · constraints<br/>official tariff portals only"]
+  end
+
+  subgraph S3["Stage 3 — Commercial analysis · independent"]
+    CA["5 · Competitor Analysis Agent<br/>user + demo_sample records · FX<br/>price bands · positioning"]
+    SE["6 · Supplier Evaluation Agent<br/>weighted scores · grades · flags"]
+    PA["7 · Profitability Analysis Agent<br/>landed cost · margin · ROI · break-even"]
+  end
+
+  subgraph S4["Stage 4 — Go-to-market"]
+    LM["8 · Localized Marketing Agent<br/>6 languages · offline templates<br/>optional cached LLM"]
+    RA["Research Assistant · service<br/>grounded answer · citations"]
+  end
+
+  STATE["ReportState<br/>validated sections · sources · agent_runs"]
+  SYN["Synthesize<br/>executive summary · prioritized recommendations<br/>assumptions · limitations · data sources"]
+  OUT["Report JSON<br/>saved to ai_reports when authenticated → PDF"]
+  NOTE["Failure isolation: a failing node is recorded as failed,<br/>dependants are skipped, and the report is marked partial"]
+
+  REQ --> PD
+  MI -->|"target market"| DF
+  MI -->|"target market"| TI
+  MI -->|"target market"| LM
+  REQ -->|"pricing"| PA
+  REQ -->|"pricing"| CA
+  REQ -->|"research question"| RA
+  PD --> STATE
+  MI --> STATE
+  DF --> STATE
+  TI --> STATE
+  CA --> STATE
+  SE --> STATE
+  PA --> STATE
+  LM --> STATE
+  RA --> STATE
+  STATE -.-> NOTE
+  STATE --> SYN --> OUT
+
+  classDef orch fill:#e8efff,stroke:#2563eb,color:#0f1e3d
+  classDef out fill:#e3f5f1,stroke:#0d9488,color:#0f1e3d
+  classDef note fill:#fef3c7,stroke:#d97706,color:#1f2937
+  class STATE,SYN orch
+  class OUT out
+  class NOTE note
+```
+
+| # | Runtime agent | Responsibility | Data sources | LLM |
+| ---: | --- | --- | --- | --- |
+| 1 | **Product Discovery** | Ranks HS4 products by weighted import opportunity (size 30 %, growth 30 %, momentum 20 %, average market score 20 %, adjustable) | UN Comtrade, World Bank | No |
+| 2 | **Market Intelligence** | Scores markets 0–100 from six normalized components, grades A–D, selects the target market and explains each result | UN Comtrade, World Bank | No |
+| 3 | **Demand Forecasting** | Runs XGBoost or a baseline model, backtests, derives 90 % intervals and states limitations | UN Comtrade, model artefacts | No |
+| 4 | **Trade Intelligence** | Reports top importers and shares, HS4 mapping, data-derived constraints and official tariff portal links | UN Comtrade, World Bank, official portals (links only) | No |
+| 5 | **Competitor Analysis** | Price statistics, bands, price index, value score and deterministic opportunities from user-provided and labeled demo records | User data, `demo_sample` rows, FX | No |
+| 6 | **Supplier Evaluation** | Weighted scores (price 30 %, delivery 20 %, reliability 30 %, quality 20 %, adjustable), grades and verification flags | User data, `demo_sample` rows, FX | No |
+| 7 | **Profitability Analysis** | Landed cost, duty, fees, profit, margin, ROI and break-even price | User assumptions, FX | No |
+| 8 | **Localized Marketing** | Listing copy, SEO keywords, ads and campaign ideas in six languages and four channels | Product catalog, user features | Optional |
+| — | **Central Orchestrator** | LangGraph `StateGraph` executes the agents, records status and duration per node, isolates failures and synthesizes the report | All of the above | Optional (assistant) |
+
+The **AI Research Assistant** is an orchestrator service with deterministic intent detection and grounded answers; it is not counted as a ninth agent. `GET /api/v1/agents` exposes the agent registry and `POST /api/v1/agents/run` runs any agent individually.
+
+**Offline-first with optional LLM.** When `DEEPSEEK_API_KEY` is empty (the default), `demo_mode` is `true`: marketing templates, assistant answers, scoring, forecasts, reports and PDFs are produced deterministically. When a key is configured and the LLM is enabled, marketing copy and assistant answers may be enhanced through an OpenAI-compatible DeepSeek endpoint; responses are cached and any failure falls back to offline output with a note.
+
+All diagrams: [`docs/diagrams/README.md`](docs/diagrams/README.md).
 
 ## 6. Technology stack
 
-| Layer | Technologies (pinned, verified) |
+| Layer | Technologies (versions verified in this repository) |
 | --- | --- |
 | Frontend | Next.js 16.5.3 (App Router), React 19.3.1, TypeScript 5 (strict), Tailwind CSS 4.3.3, Apache ECharts 6.1, lucide-react, Vitest 5 + Testing Library + jsdom |
-| Backend | Python 3.13+ (verified locally on 3.15.2 and in Docker `python:3.13-slim`), FastAPI 0.170.2, uvicorn 0.58.0, Pydantic 2.14.4, SQLAlchemy 2.1.10, Alembic 1.20.1, bcrypt 5.1.0, PyJWT 2.15.1, python-multipart |
-| AI orchestration | LangGraph 1.3.6 (StateGraph), optional DeepSeek-compatible chat-completions client (httpx) with DB response cache |
+| Backend | Python 3.13+ (verified on 3.15.2 locally and `python:3.13-slim` in Docker), FastAPI 0.170.2, uvicorn 0.58.0, Pydantic 2.14.4, SQLAlchemy 2.1.10, Alembic 1.20.1, bcrypt 5.1.0, PyJWT 2.15.1 |
+| AI orchestration | LangGraph 1.3.6 (`StateGraph`), optional DeepSeek-compatible chat-completions client (httpx) with database caching |
 | Machine learning | scikit-learn 1.10.0, XGBoost 3.5.0, pandas 3.1.2, NumPy 2.6.0, joblib 1.6.0 |
-| Reporting | ReportLab 5.2.0, matplotlib 3.11.2 (PNG charts embedded in PDF; STSong-Light CID font for Chinese text) |
-| Data sources | UN Comtrade public preview API, World Bank Indicators API v2, Frankfurter (ECB reference rates) + ExchangeRate-API open access, Natural Earth 1:110m GeoJSON |
-| Database | PostgreSQL 16 (Docker Compose, psycopg 3.3.11) and SQLite (default local development / tests) |
-| Deployment | Docker, Docker Compose, GitHub Actions CI |
-| Testing | pytest 9.2.0 + FastAPI TestClient/httpx (61 tests), Vitest (58 tests), Playwright with installed Chrome (18 E2E steps) |
+| Reporting | ReportLab 5.2.0, matplotlib 3.11.2 (charts embedded in PDF; `STSong-Light` font for Chinese text) |
+| Database | PostgreSQL 16 (Docker Compose, psycopg 3.3.11), SQLite (local development and tests) |
+| Data sources | UN Comtrade public preview API, World Bank Indicators API v2, Frankfurter (ECB reference rates) with ExchangeRate-API open access, Natural Earth 1:110m GeoJSON |
+| Deployment & CI | Docker, Docker Compose, GitHub Actions (`checkout@v7`, `setup-python@v7`, `setup-node@v7`) |
+| Testing | pytest 9.2.0 + FastAPI TestClient (62 tests), Vitest (58 tests), Playwright with Chrome (18 E2E steps) |
 
-Exact pins: `backend/requirements.txt` (direct dependencies) and `backend/requirements.lock.txt` (full freeze). Frontend: `frontend/package-lock.json`.
+Exact pins: `backend/requirements.txt` (direct dependencies), `backend/requirements.lock.txt` (full freeze) and `frontend/package-lock.json`.
 
 ## 7. Application screenshots
 
-All screenshots below were captured from the running application by the Playwright end-to-end suite (`e2e/run-e2e.mjs`) against the real backend — none are mock-ups.
+All screenshots were captured from the running application by the Playwright suite (`e2e/run-e2e.mjs`); none are mock-ups. The full set (31 images) is in [`docs/screenshots/`](docs/screenshots/).
 
-### Landing & authentication
-
-| Landing | Login with demo quick-fill |
+| Landing | Dashboard |
 | --- | --- |
-| ![Landing page](docs/screenshots/01-landing.png) | ![Login](docs/screenshots/01b-login.png) |
+| ![Landing page](docs/screenshots/01-landing.png) | ![Dashboard](docs/screenshots/02-dashboard.png) |
 
-### Dashboard
-
-| Dashboard (light) | Dashboard (中文, dark) |
+| Dashboard in Chinese, dark theme | Product discovery |
 | --- | --- |
-| ![Dashboard](docs/screenshots/02-dashboard.png) | ![Dashboard ZH dark](docs/screenshots/03-dashboard-zh-dark.png) |
+| ![Dashboard dark Chinese](docs/screenshots/03-dashboard-zh-dark.png) | ![Products](docs/screenshots/04-products.png) |
 
-| Workspace: projects & saved reports | Lower dashboard: trends, opportunities, agent activity |
+| Market intelligence | Demand forecasting |
 | --- | --- |
-| ![Workspace](docs/screenshots/02c-dashboard-workspace.png) | ![Dashboard lower](docs/screenshots/02b-dashboard-lower.png) |
+| ![Markets](docs/screenshots/05-markets.png) | ![Forecast](docs/screenshots/06-forecast.png) |
 
-### Product discovery & market intelligence
-
-| Product Discovery | Market Intelligence |
+| Competitor analysis | Supplier evaluation |
 | --- | --- |
-| ![Products](docs/screenshots/04-products.png) | ![Markets](docs/screenshots/05-markets.png) |
+| ![Competitors](docs/screenshots/07-competitors.png) | ![Suppliers](docs/screenshots/08-suppliers.png) |
 
-![Market breakdown](docs/screenshots/05b-markets-breakdown.png)
-
-### Demand forecasting
-
-| Forecast result | Global model evaluation |
+| Profitability calculator | Marketing Studio |
 | --- | --- |
-| ![Forecast](docs/screenshots/06-forecast.png) | ![Forecast evaluation](docs/screenshots/06b-forecast-evaluation.png) |
+| ![Profitability](docs/screenshots/09-profitability.png) | ![Marketing](docs/screenshots/10-marketing.png) |
 
-### Competitors & suppliers
-
-| Competitor analysis | Add competitor form | Supplier evaluation |
-| --- | --- | --- |
-| ![Competitors](docs/screenshots/07-competitors.png) | ![Competitor form](docs/screenshots/07b-competitors-form.png) | ![Suppliers](docs/screenshots/08-suppliers.png) |
-
-### Profitability, marketing & assistant
-
-| Profitability calculator | Scenario comparison |
+| AI Research Assistant | Decision report with agent trace |
 | --- | --- |
-| ![Profitability](docs/screenshots/09-profitability.png) | ![Scenario comparison](docs/screenshots/09b-profitability-compare.png) |
+| ![Assistant](docs/screenshots/11-assistant.png) | ![Report](docs/screenshots/12-reports.png) |
 
-| Marketing Studio (中文 offline) | AI Research Assistant with citations |
+| Administration: data sources | Administration: settings and model artefacts |
 | --- | --- |
-| ![Marketing](docs/screenshots/10-marketing.png) | ![Assistant](docs/screenshots/11-assistant.png) |
-
-### Reports, profile & administration
-
-| Decision report | Agent execution trace |
-| --- | --- |
-| ![Report](docs/screenshots/12-reports.png) | ![Agent trace](docs/screenshots/12b-report-runs.png) |
-
-| Admin overview | Data sources | Settings & model artefacts |
-| --- | --- | --- |
-| ![Admin](docs/screenshots/14-admin.png) | ![Admin sources](docs/screenshots/14b-admin-sources.png) | ![Admin settings](docs/screenshots/14d-admin-settings.png) |
-
-### Responsive mobile layout
+| ![Admin sources](docs/screenshots/14b-admin-sources.png) | ![Admin settings](docs/screenshots/14d-admin-settings.png) |
 
 | Mobile dashboard | Mobile navigation |
 | --- | --- |
 | ![Mobile dashboard](docs/screenshots/15-mobile-dashboard.png) | ![Mobile menu](docs/screenshots/15b-mobile-menu.png) |
 
-## 8. Installation instructions
+## 8. Data sources
 
-### Prerequisites
+| Source | Organization | What is used | License / terms |
+| --- | --- | --- | --- |
+| [UN Comtrade](https://comtradeapi.un.org/public/v1/preview) public preview API | United Nations Statistics Division | Annual imports (USD), HS4 product, reporting economy, partner = World, 2015–2025 | UN Comtrade terms of use; attribution required |
+| [World Bank WDI](https://api.worldbank.org/v2) API v2 | World Bank Group | 13 indicators: GDP, GDP per capita, GDP growth, population, inflation, trade openness, internet use, urbanisation, FDI, merchandise trade | CC BY 4.0 |
+| [Frankfurter](https://api.frankfurter.app) + [ExchangeRate-API](https://open.er-api.com/v6/latest/USD) open access | ECB reference rates; ExchangeRate-API | Daily reference FX, USD base, 32 currencies (ECB primary, fallback for currencies not covered by the ECB) | ECB reference rates (public); ExchangeRate-API open access |
+| [Natural Earth](https://www.naturalearthdata.com) 1:110m Admin 0 | Natural Earth | World map geometry (`frontend/public/geo/world-countries.geojson`) | Public domain |
 
-- **Option A (recommended, full stack in containers):** Docker Desktop / Docker Engine with Compose v2.
-- **Option B (local development):** Python 3.13+ (3.15.2 verified), Node.js 22+ (26.13 verified locally), npm.
+**Collected dataset:** 20 HS4 product categories × 40 reporting economies × 11 years (2015–2025) = **8,720 annual import observations** (800 series; all 40 reporters through 2023, 38 in 2024–2025 because ARE and VNM have not yet reported those years). World Bank: **5,669** indicator observations for the same 40 economies. FX: **32** currencies (snapshot dated 2026-12-28). The preview API allows one period and at most 500 records per request, so the downloader batches reporters into two groups, throttles requests and caches raw responses.
 
-### Option A — Docker Compose
+Download, validation rules, quality report and update commands are documented in [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md). Live refresh is available from the admin console and reuses the same pipeline code. No marketplace scraping is performed; competitor and supplier datasets consist of user-provided records and clearly labeled fictional demo samples.
+
+## 9. Machine learning methodology and results
+
+The forecasting target is annual import value (USD) per HS4 product and market — a trade-based demand proxy. From 8,720 observations, 14 features are built per series and target year using only data from earlier years (lags, log-growth values, rolling mean and standard deviation, cross-sectional product and country growth). XGBoost is trained on pooled features to predict log-growth and compared against naive, seasonal naive (lag 2), moving average (3 years) and log-linear trend baselines.
+
+| Model | Validation MAE (USD) | Validation WAPE | Test MAE (USD) | Test RMSE (USD) | Test WAPE |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **XGBoost (selected)** | **302,013,700** | **12.791 %** | **364,458,843** | **3,087,958,856** | **13.851 %** |
+| Naive (last value) | 308,300,143 | 13.057 % | 383,769,896 | 3,289,250,126 | 14.585 % |
+| Moving average (3 years) | 378,811,158 | 16.044 % | 453,183,075 | 3,713,440,470 | 17.223 % |
+| Log-linear trend | 379,130,838 | 16.057 % | 466,150,590 | 3,321,261,450 | 17.716 % |
+| Seasonal naive (lag 2) | 478,530,235 | 20.267 % | 507,992,262 | 4,207,696,484 | 19.307 % |
+
+- **Splits:** train ≤ 2021 → validation 2022–2023 (1,600 series-years); train ≤ 2023 → test 2024–2025 (1,520 series-years); train ≤ 2025 → production model.
+- **Selection:** lowest validation WAPE only (XGBoost). Hyperparameters and the 0.4 log-growth shrinkage were tuned on validation; the test set was used once.
+- **Artefacts:** `forecast_artifacts.joblib` (validation, test and production XGBoost models, held-out predictions, residual quantiles), `evaluation_report.json`, four charts.
+- **Runtime:** `POST /api/v1/forecast` returns history, a 1–5 year recursive forecast with 90 % intervals (empirical residual quantiles widened by √horizon), backtest table, per-series model comparison, feature importance and CSV export.
+
+Full methodology, feature importance and limitations: [`docs/MODEL_EVALUATION.md`](docs/MODEL_EVALUATION.md).
+
+## 10. Installation and usage
+
+### Option A — Docker Compose (full stack)
 
 ```bash
 git clone https://github.com/Sangamp57/GlobalPilot_AI.git
 cd GlobalPilot_AI
-cp .env.example .env          # optional: edit SECRET_KEY, passwords, or DEEPSEEK_API_KEY
+cp .env.example .env          # optional: set SECRET_KEY, passwords or DEEPSEEK_API_KEY
 docker compose up -d --build
 ```
 
 | Service | URL |
 | --- | --- |
 | Frontend | http://localhost:3000 |
-| Backend API + Swagger UI | http://localhost:8000/docs |
+| Backend API and Swagger UI | http://localhost:8000/docs |
 | Health check | http://localhost:8000/health |
-| PostgreSQL | localhost:5432 (user/password/db: `globalpilot` by default) |
+| PostgreSQL | localhost:5432 (`globalpilot` / `globalpilot`) |
 
-The backend container applies Alembic migrations, runs the idempotent seed (reference data, demo accounts, labeled demo datasets, ML registry) and starts uvicorn on first boot.
+The backend container applies Alembic migrations, runs the idempotent seed script and starts uvicorn. The frontend build receives `NEXT_PUBLIC_API_URL` (default `http://localhost:8000/api/v1`) as a build argument.
 
 ### Option B — Local development
 
 ```bash
-# 1) Backend  (http://localhost:8000)
+# Backend (http://localhost:8000)
 cd backend
 python -m venv .venv
-# Windows: .venv\Scripts\activate     Linux/macOS: source .venv/bin/activate
+# Windows: .venv\Scripts\activate      Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 alembic upgrade head
 python scripts/seed.py
 uvicorn app.main:app --port 8000
 
-# 2) Frontend (http://localhost:3000) — in a second terminal
+# Frontend (http://localhost:3000) — second terminal
 cd frontend
-cp .env.example .env.local     # NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Seeded demo accounts (also one-click fill buttons on the login page):
+### Demo accounts
 
 | Role | Email | Password |
 | --- | --- | --- |
 | Standard seller | `demo@globalpilot.ai` | `Demo1234!` |
 | Administrator | `admin@globalpilot.ai` | `Admin1234!` |
 
-> Change these values in `.env` for any non-demo deployment.
+Both accounts can be filled with one click on the login page. Change all credentials and `SECRET_KEY` for non-demo deployments.
 
-## 9. Environment configuration
+### Configuration
 
-Copy `.env.example` (repository root) to `.env`. Defaults work out of the box for the offline demo.
+Copy `.env.example` to `.env`. Key variables: `SECRET_KEY`, `ACCESS_TOKEN_EXPIRE_MINUTES` (720), `CORS_ORIGINS`, `DATABASE_URL` (SQLite default; Compose sets PostgreSQL), `ADMIN_*` / `DEMO_*` accounts, `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODEL`, `LLM_ENABLED`, `RATE_LIMIT_ENABLED`, `TRUST_PROXY_HEADERS` and the frontend `NEXT_PUBLIC_API_URL`. API keys are read only from environment variables and are never stored in or returned by the API.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `APP_ENV`, `APP_VERSION` | `development`, `1.0.0` | Runtime metadata |
-| `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Allowed browser origins |
-| `SECRET_KEY` | dev placeholder | JWT signing secret — **replace in production** (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `720` | Access-token lifetime |
-| `RATE_LIMIT_ENABLED`, `TRUST_PROXY_HEADERS` | `true`, `false` | Per-IP sliding-window limits; only trust `X-Forwarded-For` behind your own proxy |
-| `ADMIN_EMAIL/PASSWORD`, `DEMO_EMAIL/PASSWORD` | see `.env.example` | Bootstrap accounts created by `seed.py` |
-| `DATABASE_URL` | SQLite at `backend/data/globalpilot.db` | Set `postgresql+psycopg://user:pass@host:5432/db` for PostgreSQL (Compose does this automatically) |
-| `DEEPSEEK_API_KEY` | empty | Optional LLM key; empty ⇒ offline demo mode |
-| `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODEL` | `https://api.deepseek.com`, `deepseek-chat` | OpenAI-compatible endpoint and model |
-| `LLM_ENABLED`, `LLM_TIMEOUT_SECONDS`, `LLM_MAX_TOKENS` | `false`, `45`, `1200` | LLM switches/limits (can also be toggled in Admin → Settings; keys are read only from env) |
-| `COMTRADE_BASE_URL`, `WORLDBANK_BASE_URL`, `FX_BASE_URL` | public endpoints | Upstream data-source bases |
-| `NEXT_PUBLIC_API_URL` (frontend) | `http://localhost:8000/api/v1` | Backend base URL inlined into the frontend build |
+### Database and datasets
 
-## 10. Database configuration
+- Migrations: `cd backend && alembic upgrade head` (verified on SQLite and PostgreSQL 16; schema details in [`docs/DATABASE.md`](docs/DATABASE.md)).
+- Seed: `python scripts/seed.py` (20 products, 40 countries, 8,720 trade rows, 5,669 indicators, 32 FX rates, labeled demo suppliers/competitors, ML registry, baseline market scores, demo accounts).
+- Refresh data from source: `python scripts/data/download_comtrade.py`, `download_worldbank.py`, `download_fx.py`, `build_dataset.py`, then `seed.py` — or use Admin → Data sources.
+- Retrain models: `python scripts/train_forecast.py`, then `python scripts/seed.py`.
 
-- **Schema:** 18 tables — `users`, `projects`, `products`, `countries`, `trade_statistics`, `country_indicators`, `fx_rates`, `suppliers`, `competitors`, `market_scores`, `forecast_results`, `profitability_scenarios`, `ai_reports`, `agent_executions`, `data_sources`, `ai_cache`, `app_settings`, `ml_models` — with foreign keys, check constraints, unique constraints and indexes (see `backend/app/models/models.py`).
-- **Migrations:** `backend/alembic/versions/0001_initial_schema.py` (generated with autogenerate, verified with `alembic upgrade head`, `alembic downgrade base`, `alembic check` on SQLite and on PostgreSQL 16).
-- **PostgreSQL (Docker Compose):** `docker compose up` starts `postgres:16-alpine` with database/user/password `globalpilot` (override through `POSTGRES_*` variables) and volume `pgdata`; the backend connects with `postgresql+psycopg://…` and runs migrations + seed automatically.
-- **SQLite (default local):** zero-setup file `backend/data/globalpilot.db`; same ORM models and Alembic migration. Used by the pytest suite (fresh database per run).
-- **Seeding:** `python scripts/seed.py` is idempotent (verified by running twice against PostgreSQL): reference data, FX, data-source registry, demo accounts, labeled demo suppliers/competitors (4 per product), ML model registry and baseline market scores.
-- **Privacy:** users only see their own projects, reports, saved scenarios, competitor/supplier records (plus `demo_sample` rows); admins can read all reports; passwords are stored only as bcrypt hashes; API keys never enter the database.
+### Usage examples
 
-## 11. Dataset download instructions
+- **Five-minute analysis without an account:** Dashboard → Products (search `phone` or HS `8517`) → Markets (Run scoring, adjust weights) → Forecast (Run forecast, Download CSV) → Profitability (Calculate, add scenarios, Compare scenarios) → Marketing Studio (choose 简体中文, add features, Generate copy) → AI Assistant (*"Which markets are best for HS 8517?"*).
+- **Full business-intelligence report:** sign in as the demo seller → Reports → select HS 8517 → add a research question → open Advanced options and enable profitability assumptions → Generate report → review sections and the agent execution trace → Download PDF.
+- **Profitability via the assistant:** *"cost 100 yuan, selling price 40 USD, shipping 3, duty 10%, platform fee 10%"* returns landed cost, profit, margin and break-even with the formulas cited.
+- **Administration:** Admin → Data sources (refresh World Bank, FX or Comtrade), Users (activate/deactivate, change role), Settings (LLM switch and model artefacts).
 
-Processed datasets are committed under `backend/data/processed/`, so the app is reproducible without network access. To refresh from the original sources:
+Step-by-step instructions: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md). Competition walkthrough and judges' Q&A: [`docs/COMPETITION_DEMO.md`](docs/COMPETITION_DEMO.md).
 
-```bash
-cd backend
-python scripts/data/download_comtrade.py   # 22 throttled requests (2 batches × 11 years), cached & resumable
-python scripts/data/download_worldbank.py  # 13 indicators × 40 economies, 2 requests
-python scripts/data/download_fx.py         # ECB rates + fallback for non-ECB currencies
-python scripts/data/build_dataset.py       # validate, clean, dedupe, normalize → processed CSVs + quality report
-python scripts/seed.py                     # load into the database
+## 11. Project structure
+
+```
+GlobalPilot AI/
+├── backend/
+│   ├── app/
+│   │   ├── main.py                 # FastAPI app, CORS, rate limiter, /health
+│   │   ├── core/                   # settings, security (bcrypt/JWT), rate limiter, dependencies
+│   │   ├── db/session.py           # engine, session, Base (SQLite and PostgreSQL)
+│   │   ├── models/models.py        # 18 ORM tables with constraints and indexes
+│   │   ├── schemas/api.py          # Pydantic request models
+│   │   ├── api/v1/                 # 17 routers (auth, projects, products, markets, …)
+│   │   ├── services/               # scoring, forecasting, profitability, competitor, supplier,
+│   │   │                           # marketing, assistant, llm, pdf, fx, cache, serializers
+│   │   ├── agents/                 # 8 specialist agents, LangGraph orchestrator, registry
+│   │   └── ml/train.py             # feature engineering, training, evaluation, charts
+│   ├── alembic/                    # initial migration (SQLite and PostgreSQL verified)
+│   ├── scripts/
+│   │   ├── data/                   # catalog, download_comtrade/worldbank/fx, build_dataset
+│   │   ├── train_forecast.py       # retrain models and regenerate artefacts
+│   │   └── seed.py                 # idempotent database seeding
+│   ├── data/processed/             # cleaned datasets (committed)
+│   ├── ml/artifacts/               # models (.joblib), evaluation_report.json, charts
+│   ├── tests/                      # 62 pytest tests
+│   └── Dockerfile · requirements.txt · requirements.lock.txt
+├── frontend/
+│   ├── src/app/                    # 15 pages (App Router)
+│   ├── src/components/             # shell, charts, reports, UI kit, guards
+│   ├── src/lib/                    # typed API client, types, i18n, formatters, hooks
+│   ├── src/lib/__tests__/          # 58 Vitest tests
+│   ├── public/geo/world-countries.geojson
+│   └── Dockerfile · package.json · vitest.config.mts
+├── e2e/                            # Playwright browser verification (18 steps)
+├── docs/
+│   ├── diagrams/                   # 12 Mermaid diagrams (.mmd, .svg, .png) + index
+│   ├── screenshots/                # 31 screenshots captured from the running app
+│   ├── DATABASE.md · DATA_SOURCES.md · MODEL_EVALUATION.md
+│   ├── TEST_REPORT.md · USER_GUIDE.md · DESIGN_SYSTEM.md
+│   └── COMPETITION_DEMO.md
+├── .github/workflows/ci.yml        # GitHub Actions CI
+├── docker-compose.yml              # PostgreSQL 16 + backend + frontend
+├── API_CONTRACT.md · ARCHITECTURE.md · AGENTS.md · REQUIREMENTS.md
+├── CONTRIBUTING.md · CHANGELOG.md · DECISIONS.md · TASKS.md · PROGRESS.md
+└── .env.example
 ```
 
-Details, licenses, validation rules and limitations are documented in [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md). Administrators can also refresh World Bank/FX synchronously and UN Comtrade in the background from **Admin → Data sources**.
-
-## 12. Machine learning training instructions
+## 12. Testing
 
 ```bash
-cd backend
-python scripts/train_forecast.py    # reads data/processed/trade_statistics.csv, writes ml/artifacts/*
-python scripts/seed.py              # registers refreshed model metrics/artefacts in the database
-```
+# Backend: 62 unit and integration tests (real Alembic migration and seed on a fresh SQLite database)
+cd backend && python -m pytest -q
 
-The training script (`backend/app/ml/train.py`) builds 14 leakage-safe features per series-year, trains three XGBoost variants (trained ≤ 2021 for validation, ≤ 2023 for test, ≤ 2025 for production), evaluates five models one-step-ahead (naive, seasonal naive lag-2, moving average, log-linear trend, XGBoost), computes MAE/RMSE/WAPE, residual quantiles, feature importance, writes `evaluation_report.json`, three charts and `forecast_artifacts.joblib` (≈ 0.4 MB). No GPU required (runs in ~10 s on CPU).
-
-## 13. Model evaluation results
-
-Chronological splits: train ≤ 2021 · validation 2022–2023 · test 2024–2025. Model selection used validation WAPE only.
-
-| Model | Val MAE (USD) | Val WAPE | Test MAE (USD) | Test RMSE (USD) | Test WAPE |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **XGBoost (selected)** | **302,013,700** | **12.791 %** | **364,458,843** | **3,087,958,856** | **13.851 %** |
-| Naive (last value) | 308,300,143 | 13.057 % | 383,769,896 | 3,289,250,126 | 14.585 % |
-| Moving average (3) | 378,811,158 | 16.044 % | 453,183,075 | 3,713,440,470 | 17.223 % |
-| Log-linear trend | 379,130,838 | 16.057 % | 466,150,590 | 3,321,261,450 | 17.716 % |
-| Seasonal naive (lag 2) | 478,530,235 | 20.267 % | 507,992,262 | 4,207,696,484 | 19.307 % |
-
-Evaluated on 1 600 validation and 1 520 test series-years (800 series; ARE and VNM have no 2024–2025 reporting). XGBoost hyperparameters and its 0.4 log-growth shrinkage were chosen on validation WAPE only. Full methodology, feature importance, residual quantiles (90 % intervals) and limitations: [`docs/MODEL_EVALUATION.md`](docs/MODEL_EVALUATION.md). Import statistics are a **trade-based demand proxy**, not direct consumer sales.
-
-## 14. Application startup commands
-
-| Task | Command |
-| --- | --- |
-| Full stack (containers) | `docker compose up -d --build` → UI http://localhost:3000, API http://localhost:8000/docs |
-| Backend only | `cd backend && uvicorn app.main:app --port 8000` |
-| Frontend dev | `cd frontend && npm run dev` |
-| Frontend production | `cd frontend && npm run build && npm run start` |
-| Migrations | `cd backend && alembic upgrade head` |
-| Seed database | `cd backend && python scripts/seed.py` |
-| Retrain models | `cd backend && python scripts/train_forecast.py` |
-| Stop containers | `docker compose down` (add `-v` to reset the database volume) |
-
-## 15. Usage examples
-
-**Core workflow (5 minutes, no login required):** Dashboard → Products (search `phone` or HS `8517`) → Markets (Run scoring, adjust weights) → Forecast (Run forecast; Download CSV) → Profitability (Calculate; add scenarios; Compare scenarios) → Marketing Studio (choose 简体中文, add features, Generate copy) → AI Assistant (ask *"Which markets are best for HS 8517?"*) .
-
-**Full business-intelligence report (login as demo user):** Reports → select HS 8517 → add research question *"Which market should we prioritize and why?"* → open **Advanced options** → tick **Include profitability assumptions** → **Generate report** → review executive summary, market analysis chart, forecast, trade intelligence, competitors, suppliers, profitability, marketing, recommendations and the **Agent execution trace** → **Download PDF** (professional multi-page PDF with charts, sources, assumptions and limitations).
-
-**Profitability via the assistant:** ask *"cost 100 yuan, selling price 40 USD, shipping 3, duty 10%, platform fee 10%"* — the assistant computes landed cost, profit, margin and break-even from those numbers and cites its formulas.
-
-**Manage data & users (admin@globalpilot.ai):** Admin → Overview / Data sources (refresh FX or World Bank live; Comtrade refresh runs in the background) / Users (activate, deactivate, change role) / Settings (LLM switch, model, temperature, model artefacts).
-
-More step-by-step instructions: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md). A 10-minute competition script with judges' Q&A: [`docs/COMPETITION_DEMO.md`](docs/COMPETITION_DEMO.md).
-
-## 16. Project directory structure
-
-See the tree in section 4. `backend/**` contains the FastAPI application, data pipeline, ML training/evaluation, runtime agents and tests; `frontend/**` contains the Next.js application, components and Vitest tests plus the user guide (`docs/USER_GUIDE.md`) and design system (`docs/DESIGN_SYSTEM.md`); `e2e/**` holds the Playwright browser verification suite, `docs/screenshots/**` the screenshots captured from the running app, and the root documents describe architecture, contract, requirements, data sources, model evaluation, testing and the competition demo.
-
-## 17. Testing instructions
-
-```bash
-# Backend: 62 unit + integration tests (runs real Alembic migration + seed on a fresh SQLite DB)
-cd backend && .venv/Scripts/python -m pytest -q        # Linux/macOS: .venv/bin/python -m pytest -q
-
-# Frontend: 58 Vitest unit tests, typecheck, lint, production build
+# Frontend: 58 Vitest tests, type check, lint and production build
 cd frontend && npm test && npm run typecheck && npm run lint && npm run build
 
-# End-to-end browser tests (Playwright + installed Chrome) — needs backend :8000 and frontend :3000 running
+# End-to-end: 18 Playwright steps (needs backend on :8000 and frontend on :3000)
 cd e2e && npm install && npm test
 ```
 
-Actual results of the latest verification (backend tests, PostgreSQL 16 check, frontend tests/build, 18/18 Playwright steps, Docker build + Compose stack, CI) are recorded in [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md). CI runs both test jobs on every push/PR to `main` (`.github/workflows/ci.yml`).
+The test suite covers security (bcrypt, JWT, rate limiting, proxy-header spoofing), scoring and profitability formulas, all public and authenticated API flows, CSV import/export validation, the orchestrator and PDF generation, ownership rules, admin features and the optional LLM client with a mocked transport. The Playwright suite drives every page against the running stack, downloads a real CSV and PDF, and was executed both on the local stack and on the Docker Compose production stack. GitHub Actions runs the backend and frontend jobs on every push and pull request to `main`.
 
-## 18. Known limitations
+Actual results, CI history and residual gaps: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
 
-- **Demand proxy:** UN Comtrade import statistics are a trade-based demand proxy, not direct consumer sales; annual data only (no monthly seasonality); HS4 aggregation only.
-- **Coverage:** 20 tracked HS4 categories and 40 reporting economies; ARE and VNM report through 2023 only and are excluded from the scoring comparison and test metrics.
-- **Forecast uncertainty:** multi-step forecasts are recursive; 90 % intervals come from empirical validation residuals widened by √horizon (approximate, not guarantees); XGBoost cannot extrapolate beyond the training range and its growth prediction is shrunk and bounded.
-- **Tariffs and legal rules:** not included. GlobalPilot AI never invents tariff rates or legal requirements; it links to official portals (WCO, WTO, EU TARIC, US HTS, China Customs).
-- **Competitor/supplier data:** there are no authorized marketplace API credentials, so these modules rely on user-uploaded records plus clearly labeled fictional `demo_sample` datasets (4 suppliers and 4 competitors per product) used to demonstrate the workflow.
-- **LLM features:** optional; require a user-supplied DeepSeek-compatible API key. Offline mode covers every feature with deterministic output. LLM calls are not exercised against the live provider in automated tests (the HTTP client is mocked in `tests/test_llm.py`).
-- **FX rates:** indicative daily reference snapshot (2026-12-28 at retrieval), not transaction rates; 32 currencies supported.
-- **Rate limiting:** in-memory per process (fine for the single-process demo deployment; a multi-worker production setup would need a shared store such as Redis).
-- **Docker:** the backend image and Compose stack were built and verified locally with Docker Desktop (see `docs/TEST_REPORT.md`); `docker-compose.yml` maps host ports 3000/8000/5432.
-- **Demo credentials** in `.env.example` and the login page are for demonstration and must be changed for real deployments.
+## 13. Known limitations
 
-## 19. Team information
+- **Demand proxy:** UN Comtrade import statistics measure trade demand, not consumer sales. Data is annual and aggregated at HS4 level; monthly seasonality is not modeled.
+- **Coverage:** 20 product categories and 40 reporting economies; ARE and VNM report through 2023 only and are excluded from scoring comparisons and test metrics.
+- **Forecast uncertainty:** forecasts beyond one year are recursive; 90 % intervals come from empirical validation residuals widened by √horizon and are approximate. XGBoost cannot extrapolate beyond the training range, so its predicted growth is shrunk and bounded.
+- **Tariffs and legal rules:** not included; the platform links to official portals (WCO, WTO, EU TARIC, US HTS, China Customs) and never reproduces rates.
+- **Competitor and supplier data:** no authorized marketplace credentials are available; these modules rely on user-provided records and clearly labeled fictional `demo_sample` datasets (four suppliers and four competitors per product).
+- **Optional LLM:** requires a user-supplied DeepSeek-compatible API key. Automated tests exercise the client with a mocked HTTP transport; offline mode is fully verified end to end.
+- **FX rates:** indicative daily reference snapshot (2026-12-28), not transaction rates; 32 currencies supported.
+- **Rate limiting:** in-memory per process, suitable for the single-process competition deployment; a multi-worker deployment would need a shared store such as Redis.
+- **Deployment:** Docker Compose was built and verified on Docker Desktop with Linux containers; it publishes ports 3000, 8000 and 5432 on the host.
+
+## 14. Team information
 
 | | |
 | --- | --- |
@@ -436,16 +466,16 @@ Actual results of the latest verification (backend tests, PostgreSQL 16 check, f
 | **Project** | GlobalPilot AI (智航跨境) |
 | **Repository** | https://github.com/Sangamp57/GlobalPilot_AI |
 
-GlobalPilot AI is designed and developed by Team Newton at Yunnan University for the National University E-commerce Innovation Competition (三创赛). The team combined open trade-data engineering, machine-learning forecasting, multi-agent orchestration, full-stack web development and UI/UX design into one offline-capable platform; the development record, milestones and design decisions are documented in `CHANGELOG.md`, `TASKS.md`, `PROGRESS.md`, `DECISIONS.md` and the Git history. Contributions and issue reports are welcome under the terms of `CONTRIBUTING.md`.
+GlobalPilot AI was designed and developed by Team Newton. The project combines open trade-data engineering, machine-learning forecasting, multi-agent orchestration, full-stack web development and interface design. Development milestones and design decisions are recorded in `CHANGELOG.md`, `TASKS.md`, `PROGRESS.md` and `DECISIONS.md`; contribution guidelines are in `CONTRIBUTING.md`.
 
-## 20. References
+## 15. References
 
-- United Nations Statistics Division — *UN Comtrade Database* (public preview API), https://comtradeapi.un.org/public/v1/preview
-- World Bank — *World Development Indicators* (API v2), https://api.worldbank.org/v2 (CC BY 4.0)
-- Frankfurter — ECB daily reference exchange rates, https://api.frankfurter.app ; ExchangeRate-API open access, https://open.er-api.com/v6/latest/USD
-- Natural Earth — *Admin 0 – Countries* (1:110m), https://www.naturalearthdata.com (public domain)
-- Chen, T. & Guestrin, C. (2016). *XGBoost: A Scalable Tree Boosting System*. KDD '16.
-- Hyndman, R.J. & Athanasopoulos, G. *Forecasting: Principles and Practice* (3rd ed.) — forecast evaluation, scaled errors and prediction intervals.
-- LangGraph — *Stateful agent orchestration*, https://github.com/langchain-ai/langgraph
-- FastAPI, SQLAlchemy, Alembic, Pydantic, ReportLab, matplotlib, scikit-learn, Next.js, Apache ECharts — official documentation.
-- World Customs Organization — HS Nomenclature; WTO Tariffs; EU TARIC; US ITC HTS; China Customs — official tariff lookup portals linked in the app (no rates reproduced).
+- United Nations Statistics Division — *UN Comtrade Database*, public preview API: https://comtradeapi.un.org/public/v1/preview
+- World Bank — *World Development Indicators*, API v2: https://api.worldbank.org/v2 (CC BY 4.0)
+- Frankfurter — ECB daily reference exchange rates: https://api.frankfurter.app ; ExchangeRate-API open access: https://open.er-api.com/v6/latest/USD
+- Natural Earth — *Admin 0 – Countries* (1:110m): https://www.naturalearthdata.com (public domain)
+- Chen, T. & Guestrin, C. (2016). *XGBoost: A Scalable Tree Boosting System*. Proceedings of KDD '16.
+- Hyndman, R. J. & Athanasopoulos, G. *Forecasting: Principles and Practice* (3rd ed.) — forecast evaluation and prediction intervals.
+- LangGraph — stateful agent orchestration: https://github.com/langchain-ai/langgraph
+- Official documentation of FastAPI, SQLAlchemy, Alembic, Pydantic, ReportLab, matplotlib, scikit-learn, Next.js and Apache ECharts.
+- World Customs Organization HS Nomenclature, WTO Tariffs, EU TARIC, US ITC HTS and China Customs — official tariff lookup portals linked in the application.

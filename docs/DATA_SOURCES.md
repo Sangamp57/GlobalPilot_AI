@@ -25,7 +25,67 @@ Sources **not** used: marketplace scraping, unauthorized APIs, paid data vendors
 
 `NY.GDP.MKTP.CD` GDP (current US$), `NY.GDP.PCAP.CD` GDP per capita (current US$), `NY.GDP.MKTP.KD.ZG` GDP growth (annual %), `SP.POP.TOTL` population, `FP.CPI.TOTL.ZG` CPI inflation (annual %), `NE.IMP.GNFS.ZS` imports of goods and services (% of GDP), `NE.EXP.GNFS.ZS` exports of goods and services (% of GDP), `IT.NET.USER.ZS` internet users (% of population), `SP.URB.TOTL.IN.ZS` urban population (%), `TG.VAL.TOTL.GD.ZS` trade (% of GDP), `BX.KLT.DINV.WD.GD.ZS` FDI net inflows (% of GDP), `TM.VAL.MRCH.CD.WT` merchandise imports (current US$), `TX.VAL.MRCH.CD.WT` merchandise exports (current US$).
 
-## 3. Acquisition scripts (reproducible)
+## 3. Pipeline overview and acquisition scripts (reproducible)
+
+```mermaid
+%% GlobalPilot AI — Data Processing Pipeline
+%% Rendered in docs/DATA_SOURCES.md and docs/diagrams/README.md
+flowchart LR
+  subgraph EXT["External sources"]
+    CT["UN Comtrade<br/>public preview API"]
+    WB["World Bank WDI<br/>API v2 · 13 indicators"]
+    FX["Frankfurter / ECB<br/>+ ExchangeRate-API"]
+    NE["Natural Earth 1:110m<br/>world GeoJSON"]
+  end
+
+  subgraph DL["1 · Acquisition — backend/scripts/data"]
+    DCT["download_comtrade.py<br/>2 reporter batches × 11 years<br/>throttle 3.5 s · retry/backoff · resumable"]
+    DWB["download_worldbank.py<br/>2 grouped requests"]
+    DFX["download_fx.py<br/>32 currencies · per-currency source"]
+  end
+
+  RAW[("Raw cache — data/raw/ · git-ignored<br/>comtrade_A/B_YYYY.json<br/>worldbank_indicators_a/b.json · fx_latest.json")]
+
+  subgraph BUILD["2 · Validation and preprocessing — build_dataset.py"]
+    V1["Filter: flow = M · partner = 0<br/>catalog HS4 and ISO3 · years 2015–2025"]
+    V2["Checks: value present, positive,<br/>≤ 5 × 10^12 USD outlier guard"]
+    V3["Deduplicate product × country × year<br/>keep latest retrieval · non-positive weight → NULL"]
+    V1 --> V2 --> V3
+  end
+
+  PROC[("Processed datasets — data/processed/ · committed<br/>trade_statistics.csv 8,720 rows · country_indicators.csv 5,669 rows<br/>countries.csv 40 · products.csv 20 · fx_rates.csv 32<br/>data_quality_report.json")]
+
+  subgraph NEXT["3 · Downstream use"]
+    SEED["seed.py<br/>idempotent upsert"]
+    TRAIN["train_forecast.py<br/>ML artefacts"]
+    QUAL["data_quality_report.json<br/>counts · dropped rows · reporter coverage"]
+  end
+
+  DB[("Database<br/>trade_statistics · country_indicators<br/>countries · products · fx_rates · data_sources")]
+  ANALYTICS["Analytics layer<br/>market scoring · product discovery<br/>forecast runtime · dashboard aggregates"]
+  ART[("ml/artifacts<br/>forecast_artifacts.joblib<br/>evaluation_report.json · charts")]
+  ADMIN["Admin refresh endpoints<br/>worldbank / fx synchronous<br/>comtrade background"]
+  MAP["ECharts world map<br/>frontend/public/geo"]
+
+  CT --> DCT --> RAW
+  WB --> DWB --> RAW
+  FX --> DFX --> RAW
+  RAW --> V1
+  V3 --> PROC
+  PROC --> QUAL
+  PROC --> SEED --> DB --> ANALYTICS
+  PROC --> TRAIN --> ART
+  NE --> MAP
+  ADMIN -.->|"live refresh"| CT
+  ADMIN -.->|"live refresh"| WB
+  ADMIN -.->|"live refresh"| FX
+  ADMIN --> DB
+
+  classDef ext fill:#e0f2fe,stroke:#0369a1,color:#0c2a4d
+  classDef store fill:#e3f5f1,stroke:#0d9488,color:#0f1e3d
+  class CT,WB,FX,NE ext
+  class RAW,PROC,DB,ART store
+```
 
 All scripts are standard-library Python and write raw responses to `backend/data/raw/` (git-ignored cache) and processed CSVs to `backend/data/processed/` (committed).
 

@@ -8,7 +8,7 @@ All notable changes to GlobalPilot AI are documented here. The format follows [K
 
 **Architecture & process**
 - Shared specification set: `REQUIREMENTS.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `AGENTS.md`, `TASKS.md`, `PROGRESS.md`, `DECISIONS.md`.
-- Contract-first workflow: backend, data and ML on `main`; frontend developed on `feat/frontend` (git worktree `.worktrees/frontend`) and merged into `main` (`d846c2c`) after review and integration testing.
+- Contract-first workflow: backend, data and ML integrated on `main`; frontend developed on `feat/frontend` and merged in `d846c2c` after review and integration testing.
 
 **Data pipeline**
 - UN Comtrade public-preview downloader (20 HS4 products × 40 markets × 2015–2025, 22 throttled and cached requests) → 8 720 annual import observations.
@@ -24,7 +24,7 @@ All notable changes to GlobalPilot AI are documented here. The format follows [K
 
 **Backend (FastAPI)**
 - JWT authentication (bcrypt hashing), profile management, role-based access, ownership checks, in-memory rate limiting, CORS allow-list, input validation.
-- 15 routers: auth, projects, products/discovery, countries, FX, dashboard, markets, trade, forecast, competitors, suppliers, profitability, marketing, assistant, agents/reports/admin.
+- 17 routers: auth, projects, products/discovery, countries, FX, dashboard, markets, trade, forecast, competitors, suppliers, profitability, marketing, assistant, agents/reports/admin.
 - Eight specialized agents (product discovery, market intelligence, demand forecasting, competitor analysis, supplier evaluation, profitability analysis, localized marketing, trade intelligence) coordinated by a LangGraph orchestrator producing full business-intelligence reports with executive summary, prioritized recommendations, assumptions, limitations and sources.
 - Deterministic market opportunity scoring (six weighted components), product opportunity ranking, supplier scoring, competitor positioning, profitability/break-even calculator, six-language localized marketing templates (en/zh/es/fr/de/ar) and grounded offline research assistant; optional DeepSeek-compatible LLM client with database caching and safe offline fallback.
 - ReportLab PDF reports with embedded matplotlib charts and CJK font support.
@@ -33,6 +33,11 @@ All notable changes to GlobalPilot AI are documented here. The format follows [K
 **Database & deployment**
 - SQLAlchemy 2.0 schema with 18 tables, constraints, indexes and relationships; Alembic initial migration tested on SQLite and PostgreSQL 16.
 - Pinned dependencies (`requirements.txt`, `requirements.lock.txt`), backend `Dockerfile`, `docker-compose.yml` (PostgreSQL + backend + frontend), `.env.example`.
+
+**Documentation & diagrams**
+- 12 Mermaid diagrams in `docs/diagrams/` (`.mmd` sources, rendered `.svg` and `.png`, `README.md` index, `render.mjs` helper and shared theme config): system architecture, multi-agent architecture, data pipeline, ML workflow, entity relationship diagram, user activity, report sequence, authentication sequence, deployment architecture, market recommendation workflow, system context and application modules.
+- `docs/DATABASE.md` documenting all 18 tables, keys, constraints, indexes and relationships.
+- Restructured `README.md` (15 sections, key diagrams embedded) and `CONTRIBUTING.md` (development environment, branch naming, coding standards, testing, commits, pull requests, issues, security and data handling); diagrams embedded in `ARCHITECTURE.md`, `docs/DATA_SOURCES.md`, `docs/MODEL_EVALUATION.md` and `docs/USER_GUIDE.md`.
 
 **Testing**
 - Backend pytest suite grown to **62 tests** (unit + integration incl. mocked optional-LLM client, caching, offline fallback, rate limiting, ownership, reports/PDF, admin, FX upsert).
